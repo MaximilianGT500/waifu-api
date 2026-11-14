@@ -31,6 +31,34 @@ const designSwitch = (): Plugin => ({
   },
 })
 
+const PRELOADED_FONTS: Record<string, Record<string, RegExp>> = {
+  'index.html': {
+    collector: /zen-maru-gothic-latin-(?:500|700|900)-normal-[\w-]+\.woff2$/,
+    manga: /(?:zen-kaku-gothic-new-latin-(?:500|700)|dela-gothic-one-latin-400)-normal-[\w-]+\.woff2$/,
+  },
+  'classic.html': {
+    classic: /m-plus-1-latin-wght-normal-[\w-]+\.woff2$/,
+  },
+}
+
+const preloadFonts = (): Plugin => ({
+  name: 'preload-fonts',
+  apply: 'build',
+  transformIndexHtml: {
+    order: 'post',
+    handler(html, ctx) {
+      const groups = PRELOADED_FONTS[path.basename(ctx.filename)]
+      if (!ctx.bundle || !groups) return html
+      const files = Object.keys(ctx.bundle)
+      const attrs: Record<string, string> = { name: 'font-preload' }
+      for (const [design, pattern] of Object.entries(groups)) {
+        attrs[`data-${design}`] = files.filter((file) => pattern.test(file)).map((file) => `/${file}`).join(' ')
+      }
+      return { html, tags: [{ tag: 'meta', attrs, injectTo: 'head-prepend' as const }] }
+    },
+  },
+})
+
 const PRECOMPRESS = /\.(?:js|css|svg|json)$/
 const precompress = (): Plugin => {
   let outDir = path.resolve(import.meta.dirname, 'dist')
@@ -60,7 +88,7 @@ export default defineConfig(({ mode }) => {
   const apiTarget = env.VITE_DEV_API_PROXY || 'http://localhost:8080'
 
   return {
-    plugins: [designSwitch(), react(), tailwindcss(), precompress()],
+    plugins: [designSwitch(), react(), tailwindcss(), preloadFonts(), precompress()],
     envDir: '../',
     build: {
       sourcemap: false,

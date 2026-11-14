@@ -27,6 +27,7 @@ const NotFound = lazy(() => import('./pages/NotFound'))
 const ArtistPage = lazy(() => import('./pages/ArtistPage'))
 const TagPage = lazy(() => import('./pages/TagPage'))
 const Account = lazy(() => import('./pages/Account'))
+const Playground = lazy(() => import('./pages/Playground'))
 
 function App() {
     return (
@@ -43,6 +44,7 @@ function App() {
                 <Route path="tags/:slug" element={<TagPage />} />
                 <Route path="artists" element={<Artists />} />
                 <Route path="artists/:id" element={<ArtistPage />} />
+                <Route path="playground" element={<Playground />} />
                 <Route path="login" element={<Login />} />
                 <Route path="upload" element={<Upload />} />
                 <Route path="review" element={<Review />} />

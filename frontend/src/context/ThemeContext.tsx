@@ -3,13 +3,12 @@ import { readLocal, writeLocal } from '../utils/storage';
 import { applyThemeColor } from '../utils/design';
 import { MOTION_KEY, MotionPreference, applyMotion, parseMotionPreference, systemPrefersReducedMotion, watchSystemMotion } from '../utils/motion';
 import { ACCENT_KEY, Accent, applyAccent, parseAccent } from '../utils/accent';
-
-type Theme = 'light' | 'dark' | 'system';
+import { THEME_KEY, Theme, ResolvedTheme, parseTheme, resolveTheme, systemPrefersDark, watchSystemDark } from '../utils/theme';
 
 interface ThemeContextType {
   theme: Theme;
   setTheme: (theme: Theme) => void;
-  resolvedTheme: 'light' | 'dark';
+  resolvedTheme: ResolvedTheme;
   motionEnabled: boolean;
   setMotionEnabled: (enabled: boolean) => void;
   accent: Accent;
@@ -19,14 +18,9 @@ interface ThemeContextType {
 const ThemeContext = createContext<ThemeContextType | null>(null);
 
 export const ThemeProvider = ({ children }: { children: React.ReactNode }) => {
-  const [theme, setThemeState] = useState<Theme>(() => {
-    const saved = readLocal('theme');
-    return (saved === 'light' || saved === 'dark' || saved === 'system') ? (saved as Theme) : 'system';
-  });
-
-  const [resolvedTheme, setResolvedTheme] = useState<'light' | 'dark'>(() =>
-    document.documentElement.classList.contains('dark') ? 'dark' : 'light'
-  );
+  const [theme, setThemeState] = useState<Theme>(() => parseTheme(readLocal(THEME_KEY)));
+  const [systemDark, setSystemDark] = useState(systemPrefersDark);
+  const resolvedTheme = resolveTheme(theme, systemDark);
 
   const [motion, setMotion] = useState<MotionPreference>(() => parseMotionPreference(readLocal(MOTION_KEY)));
   const [systemReduced, setSystemReduced] = useState(systemPrefersReducedMotion);
@@ -44,32 +38,17 @@ export const ThemeProvider = ({ children }: { children: React.ReactNode }) => {
     applyMotion(motionEnabled);
   }, [motionEnabled]);
 
+  useEffect(() => watchSystemDark(setSystemDark), []);
+
   useEffect(() => {
     const root = window.document.documentElement;
-    const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
+    root.classList.toggle('dark', resolvedTheme !== 'light');
+    root.classList.toggle('midnight', resolvedTheme === 'midnight');
+    applyThemeColor(resolvedTheme);
+  }, [resolvedTheme]);
 
-    const applyTheme = () => {
-      let targetTheme = theme;
-      if (theme === 'system') {
-        targetTheme = mediaQuery.matches ? 'dark' : 'light';
-      }
-
-      setResolvedTheme(targetTheme as 'light' | 'dark');
-
-      root.classList.toggle('dark', targetTheme === 'dark');
-      applyThemeColor(targetTheme === 'dark');
-    };
-
-    applyTheme();
-
-    const listener = () => {
-      if (theme === 'system') applyTheme();
-    };
-
-    mediaQuery.addEventListener('change', listener);
-    writeLocal('theme', theme);
-
-    return () => mediaQuery.removeEventListener('change', listener);
+  useEffect(() => {
+    writeLocal(THEME_KEY, theme);
   }, [theme]);
 
   const value = useMemo(() => ({

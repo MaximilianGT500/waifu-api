@@ -135,6 +135,18 @@
     --shadow-float: 0 1px 2px rgb(0 0 0 / 0.3), 0 16px 40px -16px rgb(0 0 0 / 0.7);
   }
 
+  .midnight {
+    --canvas: #000000;
+    --background: #000000;
+    --card: #0e0e10;
+    --popover: #111113;
+    --secondary: #1a1a1d;
+    --muted: #1a1a1d;
+    --accent: #1a1a1d;
+    --border: #212125;
+    --shadow-float: 0 0 0 1px rgb(255 255 255 / 0.12), 0 20px 44px -18px rgb(0 0 0 / 1);
+  }
+
   [data-accent='pink'] {
     --brand: #ec4899;
     --brand-ink: #be185d;

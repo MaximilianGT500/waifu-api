@@ -7,6 +7,8 @@ import { useNotification } from '../../context/NotificationContext';
 import { useImageUpdate } from '../../hooks/useImageUpdate';
 import api from '../../services/api';
 import ImageGrid from '../ImageGrid';
+import EndlessGrid from '../EndlessGrid';
+import GalleryViewMenu from '../GalleryViewMenu';
 import Pagination from '../Pagination';
 import FilterSidebar from '../FilterSidebar';
 import FilterToggleButton from '../FilterToggleButton';
@@ -30,6 +32,8 @@ import { Dropdown, DropdownTrigger, DropdownItem, DropdownSeparator } from '../D
 import { SaveSearchDialog, ManageSavedSearchesDialog } from '../modals/SavedSearchesDialog';
 import { useSavedSearches } from '../../hooks/useSavedSearches';
 import { addSavedSearch, savedSearchHref, searchQueryOf } from '../../utils/savedSearches';
+import { useGalleryView } from '../../utils/galleryView';
+import type { EndlessSource } from '../../hooks/useImages';
 
 export interface GalleryApiRequest {
     path: string;
@@ -58,6 +62,9 @@ interface GalleryLayoutProps {
     totalCount?: number;
     apiRequest?: GalleryApiRequest;
     album?: { id: number; name: string };
+    endless?: EndlessSource;
+    notice?: ReactNode;
+    allowRememberFilters?: boolean;
 }
 
 const FEED_PARAMS = [
@@ -85,6 +92,9 @@ export const GalleryLayout = ({
                                   totalCount,
                                   apiRequest,
                                   album,
+                                  endless,
+                                  notice,
+                                  allowRememberFilters = false,
                               }: GalleryLayoutProps) => {
     const { user } = useAuth();
     const { showNotification } = useNotification();
@@ -94,6 +104,7 @@ export const GalleryLayout = ({
     const location = useLocation();
 
     const { showTags, toggle: toggleTags } = useTagView();
+    const [view] = useGalleryView();
 
     const [showFilters, setShowFilters] = useState(false);
     const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
@@ -187,12 +198,13 @@ export const GalleryLayout = ({
     const isAdminOrModerator = user && (user.role === Role.Admin || user.role === Role.Moderator);
 
     const listParams = apiRequest ? imageListParams(searchParams, apiRequest.defaults, apiRequest.fixed) : null;
+    if (endless) listParams?.delete('page');
     const browseSource: BrowseSource | undefined = apiRequest && listParams ? {
         path: apiRequest.path,
         params: listParams.toString(),
-        firstPage: page,
-        lastPage: page,
-        totalPages: Math.max(totalPages, 1),
+        firstPage: endless ? 1 : page,
+        lastPage: endless ? Math.max(endless.loadedPages, 1) : page,
+        totalPages: Math.max(endless ? endless.totalPages : totalPages, 1),
         pageSize: Number(listParams.get('pageSize')) || Math.max(images.length, 1),
         totalCount,
     } : undefined;
@@ -204,7 +216,7 @@ export const GalleryLayout = ({
     };
 
     const goToPage = (next: number) => {
-        if (next < 1 || next > totalPages || next === page) return false;
+        if (endless || next < 1 || next > totalPages || next === page) return false;
         setPage(next);
         window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
     };
@@ -253,6 +265,29 @@ export const GalleryLayout = ({
         refetch();
         setIsEditModalOpen(false);
         setEditingImage(null);
+    };
+
+    const gridProps = {
+        images,
+        isLoading,
+        error,
+        onRetry: refetch,
+        onDelete: isAdmin ? confirmDelete : undefined,
+        onEdit: isAdminOrModerator ? (img: ImageDto) => { setEditingImage(img); setIsEditModalOpen(true); } : undefined,
+        onSuggest: user && !isAdminOrModerator ? (img: ImageDto) => { setSuggestingImage(img); setIsSuggestModalOpen(true); } : undefined,
+        onRemove: onRemoveFromAlbum,
+        readOnly,
+        showTags,
+        browseSource,
+        selection: isSelecting ? { selected, toggle: toggleSelected } : undefined,
+        emptyState: emptyState || (
+            <EmptyState
+                isCheckingAlternatives={false}
+                alternativeCount={null}
+                onEnableNsfw={() => {}}
+                onClearFilters={() => { setSearchParams(new URLSearchParams()); refetch(); }}
+            />
+        ),
     };
 
     const defaultSortOptions = [
@@ -346,6 +381,7 @@ export const GalleryLayout = ({
                             {isSurprising ? <Loader2 size={16} className="animate-spin" aria-hidden="true" /> : <Shuffle size={16} aria-hidden="true" />}
                             <span className="sr-only lg:not-sr-only">Draw a card</span>
                         </button>
+                        <GalleryViewMenu allowRemember={allowRememberFilters} />
                         <button
                             type="button"
                             onClick={toggleTags}
@@ -375,6 +411,7 @@ export const GalleryLayout = ({
                 </div>
 
                 <div className="px-4 sm:px-7 lg:px-10">
+                    {notice && <div className="mb-4">{notice}</div>}
                     <ActiveFilters
                         searchParams={searchParams}
                         setSearchParams={setSearchParams}
@@ -385,28 +422,11 @@ export const GalleryLayout = ({
                     {apiRequest?.path === '/images' && (
                         <RefineBar searchParams={searchParams} setSearchParams={setSearchParams} fixed={apiRequest.fixed} />
                     )}
-                    <ImageGrid
-                        images={images}
-                        isLoading={isLoading}
-                        error={error}
-                        onRetry={refetch}
-                        onDelete={isAdmin ? confirmDelete : undefined}
-                        onEdit={isAdminOrModerator ? (img) => { setEditingImage(img); setIsEditModalOpen(true); } : undefined}
-                        onSuggest={user && !isAdminOrModerator ? (img) => { setSuggestingImage(img); setIsSuggestModalOpen(true); } : undefined}
-                        onRemove={onRemoveFromAlbum}
-                        readOnly={readOnly}
-                        showTags={showTags}
-                        browseSource={browseSource}
-                        selection={isSelecting ? { selected, toggle: toggleSelected } : undefined}
-                        emptyState={emptyState || (
-                            <EmptyState
-                                isCheckingAlternatives={false}
-                                alternativeCount={null}
-                                onEnableNsfw={() => {}}
-                                onClearFilters={() => { setSearchParams(new URLSearchParams()); refetch(); }}
-                            />
-                        )}
-                    />
+                    {endless ? (
+                        <EndlessGrid {...gridProps} {...endless} size={view.size} />
+                    ) : (
+                        <ImageGrid {...gridProps} size={view.size} />
+                    )}
 
                     {isSelecting && (
                         <SelectionBar
@@ -419,13 +439,15 @@ export const GalleryLayout = ({
                         />
                     )}
 
-                    <Pagination
-                        currentPage={page}
-                        totalPages={totalPages}
-                        setPage={setPage}
-                        pageSize={pageSize}
-                        setPageSize={setPageSize}
-                    />
+                    {!endless && (
+                        <Pagination
+                            currentPage={page}
+                            totalPages={totalPages}
+                            setPage={setPage}
+                            pageSize={pageSize}
+                            setPageSize={setPageSize}
+                        />
+                    )}
                 </div>
             </div>
 

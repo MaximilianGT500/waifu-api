@@ -24,6 +24,7 @@ const Imprint = lazy(() => import('./pages/Imprint'))
 const Privacy = lazy(() => import('./pages/Privacy'))
 const SiteBannerSettings = lazy(() => import('./pages/SiteBannerSettings'))
 const NotFound = lazy(() => import('./pages/NotFound'))
+const CollectorOnly = lazy(() => import('./pages/CollectorOnly'))
 
 function App() {
     return (
@@ -38,6 +39,7 @@ function App() {
                 <Route path="images/:id" element={<ImagePage />} />
                 <Route path="tags" element={<Tags />} />
                 <Route path="artists" element={<Artists />} />
+                <Route path="playground" element={<CollectorOnly />} />
                 <Route path="login" element={<Login />} />
                 <Route path="upload" element={<Upload />} />
                 <Route path="review" element={<Review />} />

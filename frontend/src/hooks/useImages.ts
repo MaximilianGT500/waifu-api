@@ -1,10 +1,11 @@
-import { useEffect } from 'react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useEffect, useMemo } from 'react';
+import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 import api from '../services/api';
 import { ImageDto, PaginatedList, NsfwMode, AnimatedMode, Orientation, ImageOrderBy, ReviewStatusFilter, User } from '../types';
 import { useAuth } from '../context/AuthContext';
 import { canModerate } from '../utils/roles';
 import { buildQueryParams } from '../utils/queryParams';
+import { useGalleryView } from '../utils/galleryView';
 
 export interface ImageFilters {
   isNsfw?: NsfwMode;
@@ -81,16 +82,18 @@ async function fetchImages(filters: ImageFilters, user: User | null, signal?: Ab
   return data;
 }
 
+const canFetch = (filters: ImageFilters, user: User | null) =>
+  (filters.enabled !== undefined ? filters.enabled : true) && (!filters.albumId || !!user);
+
 export const useImages = (filters: ImageFilters) => {
   const { user } = useAuth();
   const queryClient = useQueryClient();
-  const isAlbumRequest = !!filters.albumId;
   const isEnabled = filters.enabled !== undefined ? filters.enabled : true;
 
   const query = useQuery({
     queryKey: imagesKey(filters, user),
     queryFn: ({ signal }) => fetchImages(filters, user, signal),
-    enabled: isEnabled && (!isAlbumRequest || (isAlbumRequest && !!user)),
+    enabled: canFetch(filters, user),
     staleTime: 0,
     refetchOnWindowFocus: false,
   });
@@ -113,4 +116,129 @@ export const useImages = (filters: ImageFilters) => {
   }, [hasNextPage, deterministic, isEnabled, filtersKey, user, queryClient]);
 
   return query;
+};
+
+const ids = (pages: PaginatedList<ImageDto>[]) => new Set(pages.flatMap((p) => p.items.map((i) => i.id)));
+
+interface EndlessParam {
+  mode: 'page' | 'random' | 'sweep';
+  n: number;
+}
+
+const SWEEP_PAGE_SIZE = 100;
+const SWEEP_LIMIT = 1000;
+
+const shuffled = <T,>(items: T[]) => {
+  const out = [...items];
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  return out;
+};
+
+export const useInfiniteImages = (filters: ImageFilters) => {
+  const { user } = useAuth();
+  const random = filters.orderBy === ImageOrderBy.Random;
+  const base = { ...filters, page: undefined, enabled: undefined };
+
+  return useInfiniteQuery({
+    queryKey: ['images', 'endless', base, user?.id],
+    queryFn: async ({ pageParam, signal }) => {
+      if (pageParam.mode === 'sweep') {
+        const data = await fetchImages({ ...base, orderBy: ImageOrderBy.UploadedAt, page: pageParam.n, pageSize: SWEEP_PAGE_SIZE }, user, signal);
+        return { ...data, items: shuffled(data.items) };
+      }
+      return fetchImages({ ...base, page: pageParam.mode === 'random' ? 1 : pageParam.n }, user, signal);
+    },
+    initialPageParam: { mode: random ? 'random' : 'page', n: 1 } as EndlessParam,
+    getNextPageParam: (last, pages, lastParam): EndlessParam | undefined => {
+      if (lastParam.mode === 'page') return last.hasNextPage && last.items.length > 0 ? { mode: 'page', n: lastParam.n + 1 } : undefined;
+      const total = pages[0]?.totalCount ?? 0;
+      if (ids(pages).size >= total) return undefined;
+      if (lastParam.mode === 'sweep') return last.hasNextPage ? { mode: 'sweep', n: lastParam.n + 1 } : undefined;
+      if (last.items.length === 0) return undefined;
+      if (pages.length > 1) {
+        const before = ids(pages.slice(0, -1));
+        const fresh = last.items.filter((i) => !before.has(i.id)).length;
+        if (fresh < Math.max(1, last.items.length / 4)) return total <= SWEEP_LIMIT ? { mode: 'sweep', n: 1 } : undefined;
+      }
+      return { mode: 'random', n: lastParam.n + 1 };
+    },
+    enabled: canFetch(filters, user),
+    staleTime: Infinity,
+    refetchOnWindowFocus: false,
+  });
+};
+
+export const uniqueImages = (pages: PaginatedList<ImageDto>[] | undefined): ImageDto[] => {
+  if (!pages) return [];
+  const seen = new Set<number>();
+  const out: ImageDto[] = [];
+  for (const page of pages) {
+    for (const image of page.items) {
+      if (seen.has(image.id)) continue;
+      seen.add(image.id);
+      out.push(image);
+    }
+  }
+  return out;
+};
+
+export interface EndlessSource {
+  hasMore: boolean;
+  isLoadingMore: boolean;
+  loadMore: () => void;
+  total: number | null;
+  shuffled: boolean;
+  onReshuffle: () => void;
+  loadedPages: number;
+  totalPages: number;
+}
+
+export const useGalleryImages = (filters: ImageFilters) => {
+  const [view] = useGalleryView();
+  const queryClient = useQueryClient();
+  const endlessMode = view.layout === 'endless';
+  const enabled = filters.enabled !== undefined ? filters.enabled : true;
+  const paged = useImages({ ...filters, enabled: enabled && !endlessMode });
+  const endless = useInfiniteImages({ ...filters, enabled: enabled && endlessMode });
+  const endlessImages = useMemo(() => uniqueImages(endless.data?.pages), [endless.data]);
+
+  if (!endlessMode) {
+    return {
+      images: paged.data?.items ?? [],
+      isLoading: paged.isLoading,
+      error: paged.error,
+      refetch: () => { void paged.refetch(); },
+      totalPages: paged.data?.totalPages || 1,
+      totalCount: paged.data?.totalCount,
+      endless: undefined,
+    };
+  }
+
+  const first = endless.data?.pages[0];
+  const source: EndlessSource = {
+    hasMore: !!endless.hasNextPage,
+    isLoadingMore: endless.isFetchingNextPage,
+    loadMore: () => { void endless.fetchNextPage(); },
+    total: first?.totalCount ?? null,
+    shuffled: filters.orderBy === ImageOrderBy.Random,
+    onReshuffle: () => {
+      window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+      void queryClient.resetQueries({ queryKey: ['images', 'endless'] });
+    },
+    loadedPages: endless.data?.pages.length ?? 0,
+    totalPages: first?.totalPages || 1,
+  };
+
+  return {
+    images: endlessImages,
+    isLoading: endless.isLoading,
+    error: endless.error,
+    refetch: () => { void endless.refetch(); },
+    totalPages: first?.totalPages || 1,
+    totalCount: first?.totalCount,
+    endless: source,
+  };
 };

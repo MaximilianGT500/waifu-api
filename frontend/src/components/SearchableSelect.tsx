@@ -231,7 +231,7 @@ const SearchableSelect = ({
                 onClick={() => { setIsOpen(true); inputRef.current?.focus(); }}
             >
                 {selectedOptions.length === 0 && !searchTerm && (
-                    <span className="pointer-events-none absolute select-none px-1.5 text-sm text-muted-foreground/70" aria-hidden="true">{placeholder}</span>
+                    <span className="pointer-events-none absolute select-none px-1.5 text-sm text-muted-foreground" aria-hidden="true">{placeholder}</span>
                 )}
 
                 {selectedOptions.map(option => (

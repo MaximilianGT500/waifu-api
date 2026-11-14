@@ -1,4 +1,4 @@
-import { QueryClient, useQuery, useQueryClient } from '@tanstack/react-query';
+import { InfiniteData, QueryClient, useQuery, useQueryClient } from '@tanstack/react-query';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { ImageDto, PaginatedList, ReviewStatusFilter, User } from '../types';
@@ -21,9 +21,12 @@ export async function fetchImageDetail(id: number | string, user: User | null, s
 
 export function findCachedImage(queryClient: QueryClient, id: number | string): ImageDto | undefined {
     const wanted = Number(id);
-    for (const [, data] of queryClient.getQueriesData<PaginatedList<ImageDto>>({ queryKey: ['images'] })) {
-        const hit = data?.items?.find((item) => item.id === wanted);
-        if (hit) return hit;
+    for (const [, data] of queryClient.getQueriesData<PaginatedList<ImageDto> | InfiniteData<PaginatedList<ImageDto>>>({ queryKey: ['images'] })) {
+        const lists = data && 'pages' in data && Array.isArray(data.pages) ? data.pages : data ? [data as PaginatedList<ImageDto>] : [];
+        for (const list of lists) {
+            const hit = list?.items?.find((item) => item.id === wanted);
+            if (hit) return hit;
+        }
     }
     const hero = queryClient.getQueryData<{ image: ImageDto | null }>(['home-hero']);
     return hero?.image?.id === wanted ? hero.image : undefined;

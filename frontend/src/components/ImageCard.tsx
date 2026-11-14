@@ -32,6 +32,7 @@ interface ImageCardProps {
     selected?: boolean;
     onToggleSelect?: (id: number, range: boolean) => void;
     featured?: boolean;
+    sizes?: string;
 }
 
 const INTENT_DELAY_MS = 90;
@@ -59,7 +60,7 @@ const CornerSticker = ({ children, tone }: { children: ReactNode; tone: 'nsfw' |
 
 const TAG_CAP = 6;
 
-const ImageCard = ({ image, eager = false, priority = false, onDelete, onRemove, onEdit, onSuggest, forceOverlay = false, readOnly = false, showTags = false, onOpen, selected = false, onToggleSelect, featured = false }: ImageCardProps) => {
+const ImageCard = ({ image, eager = false, priority = false, onDelete, onRemove, onEdit, onSuggest, forceOverlay = false, readOnly = false, showTags = false, onOpen, selected = false, onToggleSelect, featured = false, sizes }: ImageCardProps) => {
     const { user } = useAuth();
     const checkAuth = useAuthGuard();
     const queryClient = useQueryClient();
@@ -204,7 +205,7 @@ const ImageCard = ({ image, eager = false, priority = false, onDelete, onRemove,
                         <img
                             src={imgCard(image.url)}
                             srcSet={imgCardSrcSet(image.url, image.width)}
-                            sizes={featured ? FEATURED_CARD_SIZES : CARD_SIZES}
+                            sizes={sizes ?? (featured ? FEATURED_CARD_SIZES : CARD_SIZES)}
                             alt={altText}
                             width={image.width}
                             height={image.height}

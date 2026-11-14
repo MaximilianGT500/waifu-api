@@ -5,7 +5,7 @@ import {
     Sun, Moon, Menu, X, LogOut, Upload as UploadIcon,
     Home, Image as ImageIcon, Tag as TagIcon, PanelLeftClose, PanelLeftOpen,
     User as UserIcon, Library, ChevronDown, Palette, Key, Users as UsersIcon, Flag, BarChart, Monitor, Book, Mail, Activity, HardDrive, FolderGit2, FileText, GitPullRequest, Megaphone, Scale, ShieldCheck,
-    LucideIcon, Sparkles, History, WandSparkles, BookOpen,
+    LucideIcon, Sparkles, History, WandSparkles, BookOpen, MoonStar,
 } from 'lucide-react';
 import { useState, useEffect, useRef, Suspense, ReactNode, ButtonHTMLAttributes } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
@@ -335,7 +335,7 @@ const Layout = () => {
                                 label="Change color theme, accent, design and effects"
                                 trigger={
                                     <DropdownTrigger className="theme-menu-trigger grid size-10 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground">
-                                        {resolvedTheme === 'light' ? <Sun size={19} aria-hidden="true" /> : <Moon size={19} aria-hidden="true" />}
+                                        {resolvedTheme === 'light' ? <Sun size={19} aria-hidden="true" /> : resolvedTheme === 'midnight' ? <MoonStar size={19} aria-hidden="true" /> : <Moon size={19} aria-hidden="true" />}
                                     </DropdownTrigger>
                                 }
                             >
@@ -343,6 +343,7 @@ const Layout = () => {
                                     <DropdownLabel>Color theme</DropdownLabel>
                                     <DropdownItem onClick={() => setTheme('light')} active={theme === 'light'} icon={<Sun size={16} />}>Light</DropdownItem>
                                     <DropdownItem onClick={() => setTheme('dark')} active={theme === 'dark'} icon={<Moon size={16} />}>Dark</DropdownItem>
+                                    <DropdownItem onClick={() => setTheme('midnight')} active={theme === 'midnight'} icon={<MoonStar size={16} />}>Midnight</DropdownItem>
                                     <DropdownItem onClick={() => setTheme('system')} active={theme === 'system'} icon={<Monitor size={16} />}>System</DropdownItem>
                                 </div>
                                 <DropdownSeparator />

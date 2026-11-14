@@ -142,9 +142,9 @@ const CommandPalette = ({ onClose, destinations, onShowShortcuts }: CommandPalet
         {
             id: 'action-theme',
             group: 'Actions',
-            label: resolvedTheme === 'dark' ? 'Switch to the light theme' : 'Switch to the dark theme',
-            icon: resolvedTheme === 'dark' ? <Sun size={16} /> : <Moon size={16} />,
-            run: () => { setTheme(resolvedTheme === 'dark' ? 'light' : 'dark'); onClose(); },
+            label: resolvedTheme !== 'light' ? 'Switch to the light theme' : 'Switch to the dark theme',
+            icon: resolvedTheme !== 'light' ? <Sun size={16} /> : <Moon size={16} />,
+            run: () => { setTheme(resolvedTheme !== 'light' ? 'light' : 'dark'); onClose(); },
         },
         { id: 'action-trending', group: 'Actions', label: 'Show what is trending this week', icon: <Flame size={16} />, run: () => go(`/gallery?orderBy=${ImageOrderBy.Trending}`) },
         { id: 'action-look', group: 'Actions', label: 'Change the design and colors', icon: <Brush size={16} />, run: () => { onClose(); openWelcome(); } },

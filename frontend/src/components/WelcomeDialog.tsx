@@ -1,5 +1,5 @@
 import { KeyboardEvent, useState } from 'react';
-import { ArrowRight, Check, Monitor, Moon, RotateCcw, Sun, Info } from 'lucide-react';
+import { ArrowRight, Check, Monitor, Moon, MoonStar, RotateCcw, Sun, Info } from 'lucide-react';
 import Modal from './Modal';
 import DesignPreview from './DesignPreview';
 import { useTheme } from '../context/ThemeContext';
@@ -7,12 +7,12 @@ import { ACCENTS } from '../utils/accent';
 import { DESIGNS, Design, currentDesign, needsReload, previewDesign, switchDesign } from '../utils/design';
 import { markWelcomeDone, requestDesignHint } from '../utils/welcome';
 import { getEnv } from '../utils/env';
+import { Theme } from '../utils/theme';
 
-type Mode = 'light' | 'dark' | 'system';
-
-const MODES: { id: Mode; label: string; icon: typeof Sun }[] = [
+const MODES: { id: Theme; label: string; icon: typeof Sun }[] = [
     { id: 'light', label: 'Light', icon: Sun },
     { id: 'dark', label: 'Dark', icon: Moon },
+    { id: 'midnight', label: 'Midnight', icon: MoonStar },
     { id: 'system', label: 'System', icon: Monitor },
 ];
 
@@ -27,7 +27,6 @@ const WelcomeDialog = ({ onDone, revisit = false }: WelcomeDialogProps) => {
     const [design, setDesign] = useState<Design>(initial.design);
     const appTitle = getEnv('VITE_APP_TITLE') || 'Waifu API';
     const accentHex = ACCENTS.find((a) => a.id === accent)?.swatch ?? ACCENTS[0].swatch;
-    const dark = resolvedTheme === 'dark';
     const reloads = needsReload(design, initial.design);
     const chosenLabel = DESIGNS.find((d) => d.id === design)?.label ?? 'Collector';
 
@@ -102,7 +101,7 @@ const WelcomeDialog = ({ onDone, revisit = false }: WelcomeDialogProps) => {
                                     onClick={() => pickDesign(id)}
                                     className={`group relative flex snap-start flex-col gap-2.5 rounded-[1rem] p-2 text-left transition-[box-shadow,background-color] duration-150 ${selected ? 'bg-brand-soft ring-2 ring-brand' : 'bg-secondary/60 ring-1 ring-border hover:bg-secondary'}`}
                                 >
-                                    <DesignPreview design={id} dark={dark} accent={accentHex} />
+                                    <DesignPreview design={id} mode={resolvedTheme} accent={accentHex} />
                                     <span className="flex items-start gap-2 px-1 pb-1">
                                         <span className="min-w-0 flex-1">
                                             <span className="block font-black">{label}</span>
@@ -122,10 +121,10 @@ const WelcomeDialog = ({ onDone, revisit = false }: WelcomeDialogProps) => {
                         </p>
                     )}
                 </div>
-                <div className="order-4 mt-6 grid gap-6 sm:grid-cols-2">
+                <div className="order-4 mt-6 grid gap-6 sm:grid-cols-[auto_minmax(0,1fr)] sm:gap-10">
                     <div>
                         <h3 className="text-sm font-bold" id="welcome-mode">Color mode</h3>
-                        <div role="radiogroup" aria-labelledby="welcome-mode" className="mt-2.5 inline-flex gap-1 rounded-full bg-secondary p-1">
+                        <div role="radiogroup" aria-labelledby="welcome-mode" className="mt-2.5 grid grid-cols-2 gap-1 rounded-[1.25rem] bg-secondary p-1 min-[30rem]:inline-flex min-[30rem]:rounded-full">
                             {MODES.map(({ id, label, icon: Icon }) => (
                                 <button
                                     key={id}
@@ -133,7 +132,7 @@ const WelcomeDialog = ({ onDone, revisit = false }: WelcomeDialogProps) => {
                                     role="radio"
                                     aria-checked={theme === id}
                                     onClick={() => setTheme(id)}
-                                    className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-bold transition-colors ${theme === id ? 'bg-card text-foreground shadow-card' : 'text-muted-foreground hover:text-foreground'}`}
+                                    className={`inline-flex items-center justify-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-bold transition-colors ${theme === id ? 'bg-card text-foreground shadow-card' : 'text-muted-foreground hover:text-foreground'}`}
                                 >
                                     <Icon size={15} aria-hidden="true" /> {label}
                                 </button>

@@ -1,6 +1,6 @@
 import { Link } from 'react-router';
 import { Book, Shuffle, ImageOff, LayoutGrid, Loader2 } from 'lucide-react';
-import { CSSProperties, ReactNode, useEffect, useRef, useState } from 'react';
+import { CSSProperties, ReactNode, Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import api from '../services/api';
 import { ImageDto, PaginatedList, NsfwMode, Orientation, AnimatedMode, ImageOrderBy } from '../types';
@@ -17,6 +17,8 @@ import { sfx } from '../utils/sfx';
 import PopularTags from '../components/PopularTags';
 import RecentlyViewed from '../components/RecentlyViewed';
 import { ColorRow, NewSinceVisit, TrendingRow } from '../components/HomeDiscovery';
+
+const CardOfTheDay = lazy(() => import('../components/CardOfTheDay'));
 
 interface PublicStats {
     totalRequests: number;
@@ -351,6 +353,9 @@ const Home = () => {
                 )}
 
                 <NewSinceVisit />
+                <Suspense fallback={null}>
+                    <CardOfTheDay />
+                </Suspense>
                 <TrendingRow />
                 <RecentlyViewed />
                 <PopularTags />

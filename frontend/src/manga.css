@@ -65,6 +65,21 @@
   --tab-hover: #1e1e21;
 }
 
+:root[data-design='manga'].dark.midnight {
+  --paper: #000000;
+  --tone: rgb(233 231 225 / 0.06);
+  --canvas: #000000;
+  --background: #000000;
+  --card: #0b0b0c;
+  --popover: #0b0b0c;
+  --secondary: #17171a;
+  --muted: #17171a;
+  --accent: #17171a;
+  --sleeve: #050506;
+  --tab: #000000;
+  --tab-hover: #141416;
+}
+
 :root[data-design='manga'] body {
   font-weight: 500;
   letter-spacing: 0.005em;
@@ -291,10 +306,14 @@
   will-change: transform;
 }
 
+:root[data-design='manga'] .holo-foil[data-always='soft'] {
+  opacity: 0.22;
+}
+
 :root[data-design='manga'] .holo-card:hover .holo-foil,
 :root[data-design='manga'] .holo-card:focus-within .holo-foil,
 :root[data-design='manga'] .holo-card[data-tilting] .holo-foil,
-:root[data-design='manga'] .holo-foil[data-always] {
+:root[data-design='manga'] .holo-foil[data-always]:not([data-always='soft']) {
   opacity: 0.55;
 }
 

@@ -1,5 +1,5 @@
 import { ReactNode, useEffect, useEffectEvent } from 'react';
-import { useImages } from '../../hooks/useImages';
+import { useGalleryImages } from '../../hooks/useImages';
 import { useGalleryParams } from '../../hooks/useGalleryParams';
 import { useAlternativeSearch } from '../../hooks/useAlternativeSearch';
 import { useNsfwConsent } from '../../hooks/useNsfwConsent';
@@ -20,8 +20,8 @@ const EntityGallery = ({ filterKey, filterValue, header }: EntityGalleryProps) =
     const { showWarning, setShowWarning, grantConsent, hasConsent } = useNsfwConsent(false);
     const scoped = { ...filters, [filterKey]: [filterValue, ...(filters[filterKey] ?? []).filter((value) => value !== filterValue)] };
 
-    const { data, isLoading, error, refetch } = useImages(scoped);
-    const { alternativeCount, isCheckingAlternatives } = useAlternativeSearch(isLoading, data?.items, isNsfw, scoped);
+    const { images, isLoading, error, refetch, totalPages, totalCount, endless } = useGalleryImages(scoped);
+    const { alternativeCount, isCheckingAlternatives } = useAlternativeSearch(isLoading, images, isNsfw, scoped);
 
     const checkConsent = useEffectEvent((mode: NsfwMode) => {
         if (mode !== NsfwMode.False && !hasConsent() && !isBot()) setShowWarning(true);
@@ -39,19 +39,20 @@ const EntityGallery = ({ filterKey, filterValue, header }: EntityGalleryProps) =
     return (
         <>
             <GalleryLayout
-                images={data?.items || []}
+                images={images}
                 isLoading={isLoading}
                 error={error}
                 refetch={refetch}
                 page={page}
-                totalPages={data?.totalPages || 1}
+                totalPages={totalPages}
                 setPage={setPage}
                 pageSize={pageSize}
                 setPageSize={setPageSize}
                 searchParams={searchParams}
                 setSearchParams={setSearchParams}
                 headerContent={header}
-                totalCount={data?.totalCount}
+                totalCount={totalCount}
+                endless={endless}
                 apiRequest={{ path: '/images', defaults: { pageSize: String(pageSize) }, fixed: { [filterKey]: filterValue } }}
                 emptyState={
                     <EmptyState

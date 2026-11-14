@@ -3,7 +3,7 @@ import { Link } from 'react-router';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import {
     Activity, ChevronLeft, ChevronRight, Download, Flag, GitPullRequest, Heart, History, Key, Library, Loader2, Bookmark,
-    Palette, ShieldCheck, Upload as UploadIcon, LucideIcon,
+    Palette, ShieldCheck, Upload as UploadIcon, LucideIcon, LayoutGrid,
 } from 'lucide-react';
 import api from '../services/api';
 import { AccountSummary, ImageDto, ImageOrderBy, NsfwMode, PaginatedList, ReviewStatus } from '../types';
@@ -22,6 +22,8 @@ import { DESIGNS } from '../utils/design';
 import { useDesign } from '../hooks/useDesign';
 import { useTheme } from '../context/ThemeContext';
 import { ACCENTS } from '../utils/accent';
+import { themeLabel } from '../utils/theme';
+import { describeGalleryView, isDefaultGalleryView, resetGalleryView, savedGalleryFilters, useGalleryView } from '../utils/galleryView';
 
 const UPLOADS_PAGE_SIZE = 12;
 
@@ -73,6 +75,8 @@ const Account = () => {
     const { resolvedTheme, theme, accent } = useTheme();
     const recent = useRecentImages();
     const saved = useSavedSearches();
+    const [galleryView] = useGalleryView();
+    const galleryViewIsDefault = isDefaultGalleryView(galleryView) && savedGalleryFilters() === null;
     const [uploadsPage, setUploadsPage] = useState(1);
     const [isExporting, setIsExporting] = useState(false);
     const [consent, setConsent] = useState(() => readLocal('nsfw-consent') === 'true');
@@ -147,7 +151,7 @@ const Account = () => {
 
     const designLabel = DESIGNS.find((d) => d.id === design)?.label ?? 'Collector';
     const accentLabel = ACCENTS.find((a) => a.id === accent)?.label ?? 'Default';
-    const modeLabel = theme === 'system' ? `System (${resolvedTheme})` : theme === 'dark' ? 'Dark' : 'Light';
+    const modeLabel = theme === 'system' ? `System (${resolvedTheme})` : themeLabel(resolvedTheme);
     const page = uploads.data;
 
     return (
@@ -230,6 +234,9 @@ const Account = () => {
                         </Row>
                         <Row icon={Bookmark} title="Saved searches" detail={count(saved.length, 'search', 'searches')}>
                             <button type="button" onClick={clearSavedSearches} disabled={saved.length === 0} className="btn btn-ghost btn-sm">Clear</button>
+                        </Row>
+                        <Row icon={LayoutGrid} title="Gallery view" detail={describeGalleryView(galleryView)}>
+                            <button type="button" onClick={resetGalleryView} disabled={galleryViewIsDefault} className="btn btn-ghost btn-sm">Reset</button>
                         </Row>
                         <Row icon={ShieldCheck} title="NSFW content" detail={consent ? 'Allowed in this browser' : 'Hidden until you confirm your age'}>
                             {consent && <button type="button" onClick={withdrawConsent} className="btn btn-ghost btn-sm">Hide again</button>}

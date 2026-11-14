@@ -1,22 +1,30 @@
 import { CSSProperties } from 'react';
 import { Design } from '../utils/design';
+import { ResolvedTheme } from '../utils/theme';
 
 interface DesignPreviewProps {
     design: Design;
-    dark: boolean;
+    mode: ResolvedTheme;
+    accent: string;
+}
+
+interface PreviewProps {
+    mode: ResolvedTheme;
     accent: string;
 }
 
 const box = (style: CSSProperties): CSSProperties => ({ position: 'absolute', ...style });
 
-const CollectorPreview = ({ dark, accent }: { dark: boolean; accent: string }) => {
-    const canvas = dark ? '#09090b' : '#f4f4f5';
-    const sheet = dark ? '#131316' : '#ffffff';
-    const sleeve = dark ? '#0c0c0e' : '#ececef';
-    const card = dark ? '#1c1c20' : '#ffffff';
-    const tab = dark ? '#16161a' : '#e4e4e8';
+const CollectorPreview = ({ mode, accent }: PreviewProps) => {
+    const dark = mode !== 'light';
+    const midnight = mode === 'midnight';
+    const canvas = midnight ? '#000000' : dark ? '#09090b' : '#f4f4f5';
+    const sheet = midnight ? '#000000' : dark ? '#131316' : '#ffffff';
+    const sleeve = midnight ? '#050506' : dark ? '#0c0c0e' : '#ececef';
+    const card = midnight ? '#0e0e10' : dark ? '#1c1c20' : '#ffffff';
+    const tab = midnight ? '#0b0b0d' : dark ? '#16161a' : '#e4e4e8';
     const ink = dark ? '#fafafa' : '#18181b';
-    const shadow = dark ? '0 6px 14px -8px rgb(0 0 0 / 0.9)' : '0 6px 14px -8px rgb(9 9 11 / 0.35)';
+    const shadow = midnight ? '0 0 0 1px rgb(255 255 255 / 0.1)' : dark ? '0 6px 14px -8px rgb(0 0 0 / 0.9)' : '0 6px 14px -8px rgb(9 9 11 / 0.35)';
     const tints = [`color-mix(in oklab, ${accent} 55%, #fde68a)`, `color-mix(in oklab, ${accent} 70%, #7dd3fc)`, `color-mix(in oklab, ${accent} 45%, #fda4af)`];
     return (
         <div style={{ position: 'absolute', inset: 0, background: canvas }}>
@@ -41,11 +49,13 @@ const CollectorPreview = ({ dark, accent }: { dark: boolean; accent: string }) =
     );
 };
 
-const MangaPreview = ({ dark, accent }: { dark: boolean; accent: string }) => {
+const MangaPreview = ({ mode, accent }: PreviewProps) => {
+    const dark = mode !== 'light';
+    const midnight = mode === 'midnight';
     const ink = dark ? '#e9e7e1' : '#141416';
-    const paper = dark ? '#131315' : '#fffdf8';
-    const canvas = dark ? '#0c0c0e' : '#efece4';
-    const tone = dark ? 'rgb(233 231 225 / 0.13)' : 'rgb(20 20 22 / 0.2)';
+    const paper = midnight ? '#000000' : dark ? '#131315' : '#fffdf8';
+    const canvas = midnight ? '#000000' : dark ? '#0c0c0e' : '#efece4';
+    const tone = midnight ? 'rgb(233 231 225 / 0.09)' : dark ? 'rgb(233 231 225 / 0.13)' : 'rgb(20 20 22 / 0.2)';
     const shade = dark ? `color-mix(in oklab, ${accent} 64%, #000)` : ink;
     const line = (width: number, offset: number) => `0 0 0 ${width}px ${ink}, ${offset}px ${offset}px 0 ${width}px ${shade}`;
     return (
@@ -68,12 +78,14 @@ const MangaPreview = ({ dark, accent }: { dark: boolean; accent: string }) => {
     );
 };
 
-const ClassicPreview = ({ dark, accent }: { dark: boolean; accent: string }) => {
-    const page = dark ? '#09090b' : '#fafafa';
-    const bar = dark ? '#111114' : '#ffffff';
-    const line = dark ? '#27272a' : '#e4e4e7';
+const ClassicPreview = ({ mode, accent }: PreviewProps) => {
+    const dark = mode !== 'light';
+    const midnight = mode === 'midnight';
+    const page = midnight ? '#000000' : dark ? '#09090b' : '#fafafa';
+    const bar = midnight ? '#000000' : dark ? '#111114' : '#ffffff';
+    const line = midnight ? '#212125' : dark ? '#27272a' : '#e4e4e7';
     const text = dark ? '#a1a1aa' : '#71717a';
-    const thumb = dark ? '#27272a' : '#e4e4e7';
+    const thumb = midnight ? '#1a1a1d' : dark ? '#27272a' : '#e4e4e7';
     return (
         <div style={{ position: 'absolute', inset: 0, background: page }}>
             <div style={box({ left: 0, right: 0, top: 0, height: 16, background: bar, borderBottom: `1px solid ${line}` })}>
@@ -94,11 +106,11 @@ const ClassicPreview = ({ dark, accent }: { dark: boolean; accent: string }) => 
     );
 };
 
-const DesignPreview = ({ design, dark, accent }: DesignPreviewProps) => (
+const DesignPreview = ({ design, mode, accent }: DesignPreviewProps) => (
     <div className="relative aspect-[16/9] w-full overflow-hidden rounded-[0.6rem]" aria-hidden="true">
-        {design === 'collector' && <CollectorPreview dark={dark} accent={accent} />}
-        {design === 'manga' && <MangaPreview dark={dark} accent={accent} />}
-        {design === 'classic' && <ClassicPreview dark={dark} accent={accent} />}
+        {design === 'collector' && <CollectorPreview mode={mode} accent={accent} />}
+        {design === 'manga' && <MangaPreview mode={mode} accent={accent} />}
+        {design === 'classic' && <ClassicPreview mode={mode} accent={accent} />}
     </div>
 );
 

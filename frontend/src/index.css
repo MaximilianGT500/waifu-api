@@ -175,6 +175,28 @@
     --shadow-float: 0 1px 2px rgb(0 0 0 / 0.35), 0 18px 44px -16px rgb(0 0 0 / 0.75);
   }
 
+  .midnight {
+    --canvas: #000000;
+    --background: #000000;
+    --card: #0e0e10;
+    --popover: #111113;
+    --secondary: #1a1a1d;
+    --muted: #1a1a1d;
+    --accent: #1a1a1d;
+    --border: #242428;
+    --sleeve: #050506;
+    --tab: #0b0b0d;
+    --tab-hover: #161619;
+    --card-back: #000000;
+    --binder-0: #27272a;
+    --inset: rgb(0 0 0 / 0.9);
+    --hairline: rgb(255 255 255 / 0.08);
+    --shadow-card: 0 0 0 1px var(--hairline);
+    --shadow-lift: 0 0 0 1px rgb(255 255 255 / 0.12), 0 18px 44px -20px color-mix(in oklab, var(--brand) 45%, transparent);
+    --shadow-sheet: 0 0 0 1px rgb(255 255 255 / 0.07);
+    --shadow-float: 0 0 0 1px rgb(255 255 255 / 0.12), 0 20px 44px -18px rgb(0 0 0 / 1);
+  }
+
   [data-accent='pink'] {
     --brand: #ec4899;
     --brand-ink: #be185d;
@@ -497,6 +519,18 @@
     box-shadow: -6px 6px 18px -14px rgb(0 0 0 / 0.8);
   }
 
+  .midnight .sleeve {
+    box-shadow: inset 0 0 0 1px var(--hairline);
+  }
+
+  .midnight .index-tab {
+    box-shadow: inset 1px 1px 0 var(--hairline), inset 0 -1px 0 var(--hairline);
+  }
+
+  .midnight .index-tab[aria-current='page'] {
+    box-shadow: inset 1px 1px 0 rgb(255 255 255 / 0.14), inset 0 -1px 0 rgb(255 255 255 / 0.14);
+  }
+
   .tabular {
     font-variant-numeric: tabular-nums;
   }
@@ -600,10 +634,14 @@
   mix-blend-mode: color-dodge;
 }
 
+.holo-foil[data-always='soft'] {
+  opacity: 0.16;
+}
+
 .holo-card:hover .holo-foil,
 .holo-card:focus-within .holo-foil,
 .holo-card[data-tilting] .holo-foil,
-.holo-foil[data-always] {
+.holo-foil[data-always]:not([data-always='soft']) {
   opacity: 0.42;
 }
 

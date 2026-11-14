@@ -1,3 +1,5 @@
+import { ResolvedTheme, appliedTheme } from './theme';
+
 export type Design = 'collector' | 'manga' | 'classic';
 
 export const DESIGN_COOKIE = 'waifu_design';
@@ -47,7 +49,7 @@ export function previewDesign(design: Design): boolean {
     if (design === from) return true;
     if (needsReload(design, from)) return false;
     document.documentElement.dataset.design = design;
-    applyThemeColor(document.documentElement.classList.contains('dark'));
+    applyThemeColor(appliedTheme());
     window.dispatchEvent(new CustomEvent(DESIGN_SWITCHED_EVENT, { detail: design }));
     return true;
 }
@@ -60,10 +62,13 @@ export function switchDesign(design: Design, options: { beforeReload?: () => voi
     return true;
 }
 
-export function applyThemeColor(dark: boolean) {
+const MANGA_COLOR_KEYS: Record<ResolvedTheme, string> = { light: 'mangaLight', dark: 'mangaDark', midnight: 'mangaMidnight' };
+
+export function applyThemeColor(theme: ResolvedTheme) {
     const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
     if (!meta) return;
     const manga = currentDesign() === 'manga';
-    const color = (manga ? meta.dataset[dark ? 'mangaDark' : 'mangaLight'] : undefined) ?? meta.dataset[dark ? 'dark' : 'light'];
+    const fallback = theme === 'midnight' ? meta.dataset.dark : undefined;
+    const color = (manga ? meta.dataset[MANGA_COLOR_KEYS[theme]] : undefined) ?? meta.dataset[theme] ?? fallback;
     if (color) meta.content = color;
 }

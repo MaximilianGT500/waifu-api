@@ -1,5 +1,5 @@
 import { useId, useState, KeyboardEvent } from 'react';
-import { Check, Copy, ExternalLink as ExternalLinkIcon, KeyRound } from 'lucide-react';
+import { Check, Copy, ExternalLink as ExternalLinkIcon, FlaskConical, KeyRound } from 'lucide-react';
 import { Link } from 'react-router';
 import Modal from '../Modal';
 import ExternalLink from '../ExternalLink';
@@ -116,6 +116,11 @@ const ApiRequestDialog = ({ isOpen, onClose, path, params, needsAuth = false, de
                     <a href={url} target="_blank" rel="noopener noreferrer" className="btn btn-secondary btn-sm">
                         <ExternalLinkIcon size={14} aria-hidden="true" /> Open the JSON
                     </a>
+                )}
+                {!needsAuth && path === '/images' && (
+                    <Link to={`/playground${params?.toString() ? `?${params.toString()}` : ''}`} onClick={onClose} className="btn btn-secondary btn-sm">
+                        <FlaskConical size={14} aria-hidden="true" /> Try it in the playground
+                    </Link>
                 )}
                 <ExternalLink href={docsUrl} trusted className="btn btn-ghost btn-sm">
                     Read the docs

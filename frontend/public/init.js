@@ -19,12 +19,29 @@
   try {
     var savedTheme = localStorage.getItem('theme');
     var systemDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-    var dark = savedTheme === 'dark' || ((!savedTheme || savedTheme === 'system') && systemDark);
-    document.documentElement.classList.toggle('dark', dark);
+    var mode = ['light', 'dark', 'midnight'].indexOf(savedTheme) !== -1 ? savedTheme : systemDark ? 'dark' : 'light';
+    document.documentElement.classList.toggle('dark', mode !== 'light');
+    document.documentElement.classList.toggle('midnight', mode === 'midnight');
     var themeColor = document.querySelector('meta[name="theme-color"]');
     var manga = document.documentElement.getAttribute('data-design') === 'manga';
-    var color = themeColor && ((manga && themeColor.getAttribute(dark ? 'data-manga-dark' : 'data-manga-light')) || themeColor.getAttribute(dark ? 'data-dark' : 'data-light'));
+    var color = themeColor && ((manga && themeColor.getAttribute('data-manga-' + mode)) || themeColor.getAttribute('data-' + mode) || themeColor.getAttribute('data-dark'));
     if (color) themeColor.setAttribute('content', color);
+  } catch {}
+
+  try {
+    var fonts = document.querySelector('meta[name="font-preload"]');
+    var design = document.documentElement.getAttribute('data-design') || 'collector';
+    var files = fonts ? (fonts.getAttribute('data-' + design) || '').split(' ') : [];
+    files.forEach(function (href) {
+      if (!/^\/assets\/[\w.-]+\.woff2$/.test(href)) return;
+      var link = document.createElement('link');
+      link.rel = 'preload';
+      link.as = 'font';
+      link.type = 'font/woff2';
+      link.href = href;
+      link.crossOrigin = 'anonymous';
+      document.head.appendChild(link);
+    });
   } catch {}
 
   try {

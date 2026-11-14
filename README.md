@@ -54,9 +54,13 @@ error formats, review semantics and even the quirks of the old API are reproduce
   step through the images of a list, full-screen viewer, slideshow, …).
 - 🧩 **API snippets** – every gallery, album and image page shows the matching API request as URL, cURL,
   JavaScript or Python, with the active filters applied.
+- 🧪 **API playground** – `/playground`: click a request together (tags and artists to include or exclude, colour,
+  size, order, paging), watch the URL and the code update live and send it to see status, timing, the rate limit and
+  the JSON answer with image previews. The request lives in the URL, so it can be shared, and every gallery's API
+  dialog opens its request in the playground.
 - 🖼️ **Image pages** – previous/next through the whole result list an image was opened from (further pages load on
-  the way), full-screen viewer with original-size zoom and a slideshow (3/5/10 s), share menu (link, image URL,
-  copy the image itself, Markdown, BBCode, native share) and “More by this artist”.
+  the way), full-screen viewer with original-size zoom, a slideshow (3/5/10 s) and swiping on touch screens, share
+  menu (link, image URL, copy the image itself, Markdown, BBCode, HTML, native share) and “More by this artist”.
 - 🗂️ **Browsing** – artist pages (`/artists/{id}`, with profile links) and tag pages (`/tags/{slug}`, with the
   description), each with the full gallery and its filters; removable active-filter chips; saved searches (stored
   in the browser, also in the quick search); optional blurring of NSFW previews; “Recently viewed” and “Browse by
@@ -65,7 +69,11 @@ error formats, review semantics and even the quirks of the old API are reproduce
   any colour, adjustable closeness), upload-date filters, “Narrow down” chips with the most frequent tags and artists
   of the current results, “Looks alike” (perceptual-hash neighbours) and a colour palette (computed in the browser,
   each colour opens the colour search) on image pages, Atom feeds for any filter combination, “new since your last
-  visit” and “Browse by color” on the home page.
+  visit”, a *Card of the day* (the same card for everyone, dealt anew at midnight UTC) and “Browse by color” on the
+  home page.
+- 📐 **Gallery views** – binder pages or an endless grid, small, medium or large cards, and the last filters of the
+  gallery remembered between visits (on by default, *View* menu); works for the gallery, albums, tag and artist
+  pages.
 - ☑️ **Bulk actions** – select several images (<kbd>X</kbd>, <kbd>Shift</kbd>-click for ranges) and favourite them,
   add them to or remove them from albums in one request, play them as a slideshow, copy a link to them or download
   them as a ZIP file (built in the browser, up to 60 images).
@@ -74,7 +82,8 @@ error formats, review semantics and even the quirks of the old API are reproduce
   browser keeps (recently viewed, saved searches, look, NSFW consent).
 - 🎴 **Three designs** – the *Collector* design (binder pages with nine card pockets, holo cards, card detail
   pages), the *Manga* design (ink lines, screentone, hard shadows, speed lines, manga pages with a large panel,
-  sound effects and speech-bubble notifications) and the previous *Classic* design; six accent colours, light/dark mode, and animations and effects can be switched off. First-time visitors
+  sound effects and speech-bubble notifications) and the previous *Classic* design; six accent colours, light, dark
+  and *Midnight* mode (true black for OLED screens), and animations and effects can be switched off. First-time visitors
   pick their look on a welcome screen that points out that it can be changed at any time in the theme menu.
 - ⚡ **Performance** – CDN integration with on-the-fly image resizing and single-image cache purging, short-lived
   in-memory caches for public lists with ETag/304 revalidation and cluster-wide invalidation, batched database
@@ -256,6 +265,11 @@ and utilities; only components, pages and styles differ, and each page loads onl
   shade, the accent button, focus rings, charts and the “Waifu” gradient per preset for light and dark mode (all
   combinations meet WCAG AA). The choice is stored in `localStorage` and applied by `public/init.js` before the
   first paint. New presets need an entry in `src/utils/accent.ts`, `public/init.js` and both `index.css` files.
+- **Colour modes:** Light, Dark, *Midnight* and System. Midnight keeps the dark colours but paints the page, sheets
+  and panels true black (`#000`) and separates surfaces with hairlines instead of shadows, which saves power on OLED
+  screens. It sets `html.dark.midnight`, so every `dark:` style still applies and the accent presets work unchanged;
+  all three designs support it (`index.css`, `manga.css`, `classic/index.css`). `public/init.js` applies it before
+  the first paint and sets `theme-color` to black.
 - The same menu has an **Animations and effects** switch (holo sheen, tilt, card flip, animations, transitions,
   background blur). It is stored in `localStorage` and applied by `public/init.js` before the first paint; without a
   choice it follows `prefers-reduced-motion`. In CSS the state is `html[data-motion="off"]`, and the Tailwind
@@ -266,10 +280,14 @@ and utilities; only components, pages and styles differ, and each page loads onl
 - `npm run dev` and `npm run preview` honour the cookie as well.
 - The cookie and the `localStorage` keys are described on the privacy page of both builds. The cookie is only set
   after a visitor picks a design.
-- Quick search, keyboard shortcuts, the active-filter bar, saved searches, API snippets, artist and tag pages, the
-  full-screen viewer with slideshow, previous/next navigation, related images, NSFW blurring and “Recently viewed”
-  are part of the Collector design; the shared performance work (debounced filters, lazily resolved filter names,
+- Quick search, keyboard shortcuts, the active-filter bar, saved searches, API snippets, the API playground, gallery
+  views, artist and tag pages, the full-screen viewer with slideshow, previous/next navigation, related images, the
+  card of the day, NSFW blurring and “Recently viewed” are part of the Collector design (Classic's `/playground`
+  route explains where the playground lives and offers the switch); the shared performance work (debounced filters, lazily resolved filter names,
   next-page prefetching, subsetted fonts) benefits both.
+- **Fonts:** the build writes the hashed file names of each design's first-paint fonts into a
+  `<meta name="font-preload">` tag, and `public/init.js` preloads only the fonts of the active design (Collector,
+  Manga or Classic), so text does not jump when the fonts arrive.
 - The menu's **Blur NSFW previews** switch is stored in `localStorage` and applied by `public/init.js` before the
   first paint (`html[data-blur-nsfw]`); cards, related images and “Recently viewed” mark NSFW previews with
   `data-nsfw`.
@@ -377,7 +395,9 @@ users, `mine=true`.
 - Containers: non-root API user, read-only root filesystems for the API, gateway and Valkey,
   `no-new-privileges`, separate networks (PostgreSQL and Valkey only reachable from the API instances, no internet
   access; frontend and docs cannot reach the API containers), current base images (Go 1.27, Alpine 3.24, Node 26,
-  nginx stable); npm packages are installed with `--ignore-scripts`.
+  nginx stable); npm packages are installed with `--ignore-scripts`. The backend's runtime image downloads no
+  packages: the CA bundle comes with the Alpine base image and the time zone data is compiled into the binary, so a
+  slow or unreachable Alpine mirror cannot break the build.
 - CI: third-party actions pinned to commit SHAs (kept current by Dependabot), least-privilege permissions; image
   tags: `latest` and `vX`/`vX.Y` only for releases (`latest` never moves backwards), `main` and `sha-<commit>`
   for pushes to main.

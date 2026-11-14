@@ -7,7 +7,7 @@ import { useNotification } from '../context/NotificationContext';
 import Modal from '../components/Modal';
 import ConfirmModal from '../components/modals/ConfirmModal';
 import { useRequireAuth } from '../hooks/useRequireAuth';
-import { useImages } from '../hooks/useImages';
+import { useGalleryImages } from '../hooks/useImages';
 import { GalleryLayout } from '../components/layout/GalleryLayout';
 import { useGalleryParams } from '../hooks/useGalleryParams';
 import { useAlternativeSearch } from '../hooks/useAlternativeSearch';
@@ -58,13 +58,16 @@ const AlbumView = ({ id, userId }: { id: string; userId?: string }) => {
         if (user && id) loadAlbum();
     }, [id, user]);
 
-    const { data: paginatedImages, isLoading: loadingImages, refetch } = useImages({ ...filters, albumId: id, albumUserId: userId });
+    const albumFilters = { ...filters, albumId: id, albumUserId: userId };
+    const gallery = useGalleryImages(albumFilters);
+    const loadingImages = gallery.isLoading;
+    const refetch = gallery.refetch;
 
     const { alternativeCount, isCheckingAlternatives } = useAlternativeSearch(
         loadingImages,
-        paginatedImages?.items,
+        gallery.images,
         isNsfw,
-        { ...filters, albumId: id, albumUserId: userId }
+        albumFilters
     );
 
     const handleRemoveImage = async () => {
@@ -176,17 +179,19 @@ const AlbumView = ({ id, userId }: { id: string; userId?: string }) => {
               description={album?.description || `Album with ${album?.imageCount || 0} images.`}
             />
             <GalleryLayout
-                images={paginatedImages?.items || []}
+                images={gallery.images}
                 isLoading={loadingImages}
+                error={gallery.error}
                 refetch={refetch}
                 page={page}
-                totalPages={paginatedImages?.totalPages || 1}
+                totalPages={gallery.totalPages}
                 setPage={setPage}
                 searchParams={searchParams}
                 setSearchParams={setSearchParams}
                 headerContent={AlbumHeader}
                 sortOptions={sortOptions}
-                totalCount={paginatedImages?.totalCount}
+                totalCount={gallery.totalCount}
+                endless={gallery.endless}
                 apiRequest={{ path: `${apiUserPath}/albums/${id}/images`, defaults: { pageSize: String(filters.pageSize ?? 36) }, needsAuth: true }}
                 onRemoveFromAlbum={setImageToRemove}
                 album={!isViewingOther && album ? { id: album.id, name: album.name } : undefined}

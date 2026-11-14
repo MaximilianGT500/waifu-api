@@ -56,8 +56,9 @@ const Privacy = () => {
                     <p className="text-muted-foreground leading-relaxed">
                         This website stores data locally in your browser (localStorage/sessionStorage): your
                         sign-in token, your display preferences (theme, accent color, animations, NSFW consent, dismissed banners,
-                        tag view, blurred NSFW previews, slideshow speed, preferred code language), whether you have already seen the
-                        welcome screen, your saved searches, the images you opened recently (shown under “Recently viewed” on the
+                        tag view, blurred NSFW previews, slideshow speed, preferred code language, gallery layout and card size), whether you
+                        have already seen the welcome screen, your saved searches, your last gallery filters while “Remember my filters” is
+                        switched on, the images you opened recently (shown under “Recently viewed” on the
                         home page, where you can remove them), the time of your last visit (to count the images uploaded since then),
                         the list you opened an image from (for this tab only, to step through it) and short-lived technical values used
                         for the login. Signed-in users can review and clear this data on the account page. Apart from the sign-in token, which is

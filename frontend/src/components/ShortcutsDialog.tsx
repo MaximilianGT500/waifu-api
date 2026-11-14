@@ -27,7 +27,7 @@ const ShortcutsDialog = ({ isOpen, onClose }: ShortcutsDialogProps) => {
         {
             title: 'Gallery and albums',
             items: [
-                [['←', '→'], 'Previous / next page'],
+                [['←', '→'], 'Previous / next page (album pages layout)'],
                 [['F'], 'Show or hide the filters'],
                 [['T'], 'Show or hide tags on the cards'],
                 [['D'], 'Draw a random card'],
@@ -48,6 +48,12 @@ const ShortcutsDialog = ({ isOpen, onClose }: ShortcutsDialogProps) => {
                 [['C'], 'Copy the page link'],
                 [['Z'], 'Original size in full screen'],
                 [['Esc'], 'Close full screen'],
+            ],
+        },
+        {
+            title: 'API playground',
+            items: [
+                [[mod, 'Enter'], 'Send the request'],
             ],
         },
     ];

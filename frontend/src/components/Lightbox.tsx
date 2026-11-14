@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useRef, useState } from 'react';
+import { PointerEvent as ReactPointerEvent, useEffect, useEffectEvent, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ChevronLeft, ChevronRight, ExternalLink as ExternalLinkIcon, Loader2, Pause, Play, Timer, X, ZoomIn, ZoomOut } from 'lucide-react';
 import { readLocal, writeLocal } from '../utils/storage';
@@ -26,6 +26,9 @@ const readInterval = () => {
     return INTERVALS.includes(saved) ? saved : 5;
 };
 
+const SWIPE_DISTANCE = 60;
+const SWIPE_MS = 700;
+
 const toolButton = 'grid size-11 place-items-center rounded-full bg-white/10 text-white backdrop-blur-sm transition-colors hover:bg-white/20 disabled:pointer-events-none disabled:opacity-30';
 
 const Lightbox = ({ url, alt, width, height, placeholder, onClose, onPrev, onNext, position, autoPlay = false, canContinue = false }: LightboxProps) => {
@@ -36,6 +39,8 @@ const Lightbox = ({ url, alt, width, height, placeholder, onClose, onPrev, onNex
     const [viewUrl, setViewUrl] = useState(url);
     const dialogRef = useRef<HTMLDivElement>(null);
     const scrollRef = useRef<HTMLDivElement>(null);
+    const swipe = useRef<{ id: number; x: number; y: number; t: number } | null>(null);
+    const swipedAt = useRef(0);
     const safeUrl = safeExternalUrl(url);
     const loaded = loadedUrl === url;
 
@@ -128,6 +133,29 @@ const Lightbox = ({ url, alt, width, height, placeholder, onClose, onPrev, onNex
         }
     });
 
+    const onSwipeStart = (e: ReactPointerEvent<HTMLDivElement>) => {
+        if (zoomed || e.pointerType === 'mouse' || !e.isPrimary) return;
+        swipe.current = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now() };
+    };
+
+    const onSwipeEnd = (e: ReactPointerEvent<HTMLDivElement>) => {
+        const start = swipe.current;
+        swipe.current = null;
+        if (!start || start.id !== e.pointerId || zoomed) return;
+        const dx = e.clientX - start.x;
+        const dy = e.clientY - start.y;
+        if (Math.abs(dx) < SWIPE_DISTANCE || Math.abs(dx) < Math.abs(dy) * 1.5 || performance.now() - start.t > SWIPE_MS) return;
+        const go = dx < 0 ? onNext : onPrev;
+        if (!go) return;
+        swipedAt.current = performance.now();
+        go();
+    };
+
+    const toggleZoom = () => {
+        if (performance.now() - swipedAt.current < 400) return;
+        setZoomed((z) => !z);
+    };
+
     useEffect(() => {
         const listener = (e: KeyboardEvent) => onKeyDown(e);
         document.addEventListener('keydown', listener);
@@ -174,7 +202,10 @@ const Lightbox = ({ url, alt, width, height, placeholder, onClose, onPrev, onNex
 
             <div
                 ref={scrollRef}
-                className={`relative flex-1 overscroll-contain ${zoomed ? 'overflow-auto' : 'overflow-hidden'}`}
+                onPointerDown={onSwipeStart}
+                onPointerUp={onSwipeEnd}
+                onPointerCancel={() => { swipe.current = null; }}
+                className={`relative flex-1 overscroll-contain ${zoomed ? 'overflow-auto' : 'touch-pan-y touch-pinch-zoom overflow-hidden'}`}
             >
                 <div className={zoomed ? 'grid min-h-full min-w-full place-items-center p-4' : 'flex size-full items-center justify-center p-3 pt-16 pb-16 sm:p-16'}>
                     {!loaded && (
@@ -184,7 +215,7 @@ const Lightbox = ({ url, alt, width, height, placeholder, onClose, onPrev, onNex
                     )}
                     <button
                         type="button"
-                        onClick={() => setZoomed((z) => !z)}
+                        onClick={toggleZoom}
                         aria-label={zoomed ? 'Fit to screen' : 'Show original size'}
                         className={`block shrink-0 ${zoomed ? 'cursor-zoom-out' : 'max-h-full max-w-full cursor-zoom-in'}`}
                     >

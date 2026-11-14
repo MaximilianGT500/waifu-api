@@ -2,10 +2,10 @@ import { Outlet, Link, useLocation, useNavigationType } from 'react-router';
 import { useTheme } from '../../context/ThemeContext';
 import { useAuth } from '../../context/AuthContext';
 import {
-    Sun, Moon, Menu, X, LogOut, Upload as UploadIcon,
+    Sun, Moon, MoonStar, Menu, X, LogOut, Upload as UploadIcon,
     Home, Image as ImageIcon, Tag as TagIcon,
     User as UserIcon, Library, ChevronDown, Palette, Key, Users as UsersIcon, Flag, BarChart, Monitor, HardDrive, GitPullRequest, Megaphone,
-    LucideIcon, Sparkles, History, WandSparkles, Search, Info, Shield, Mail, EyeOff, BookOpen,
+    LucideIcon, Sparkles, History, WandSparkles, Search, Info, Shield, Mail, EyeOff, BookOpen, FlaskConical,
 } from 'lucide-react';
 import { useState, useEffect, useRef, Suspense, ReactNode, ButtonHTMLAttributes, lazy } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
@@ -191,6 +191,7 @@ const Layout = () => {
         { key: 'albums', to: '/albums', label: 'Albums', icon: Library },
         { key: 'tags', to: '/tags', label: 'Tags', icon: TagIcon },
         { key: 'artists', to: '/artists', label: 'Artists', icon: Palette },
+        { key: 'playground', to: '/playground', label: 'Playground', icon: FlaskConical },
         { key: 'upload', to: '/upload', label: 'Upload', icon: UploadIcon },
     ];
 
@@ -294,7 +295,7 @@ const Layout = () => {
                                 onOpen={() => setIsHintOpen(false)}
                                 trigger={
                                     <DropdownTrigger className="theme-menu-trigger grid size-10 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-card hover:text-foreground">
-                                        {resolvedTheme === 'light' ? <Sun size={19} aria-hidden="true" /> : <Moon size={19} aria-hidden="true" />}
+                                        {resolvedTheme === 'light' ? <Sun size={19} aria-hidden="true" /> : resolvedTheme === 'midnight' ? <MoonStar size={19} aria-hidden="true" /> : <Moon size={19} aria-hidden="true" />}
                                     </DropdownTrigger>
                                 }
                             >
@@ -302,6 +303,7 @@ const Layout = () => {
                                     <DropdownLabel>Color theme</DropdownLabel>
                                     <DropdownItem onClick={() => setTheme('light')} active={theme === 'light'} icon={<Sun size={16} />}>Light</DropdownItem>
                                     <DropdownItem onClick={() => setTheme('dark')} active={theme === 'dark'} icon={<Moon size={16} />}>Dark</DropdownItem>
+                                    <DropdownItem onClick={() => setTheme('midnight')} active={theme === 'midnight'} icon={<MoonStar size={16} />}>Midnight</DropdownItem>
                                     <DropdownItem onClick={() => setTheme('system')} active={theme === 'system'} icon={<Monitor size={16} />}>System</DropdownItem>
                                 </div>
                                 <DropdownSeparator />

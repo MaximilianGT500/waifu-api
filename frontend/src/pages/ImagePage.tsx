@@ -4,8 +4,8 @@ import { useParams, useNavigate, useLocation, Link } from 'react-router';
 import api, { httpStatus } from '../services/api';
 import { ImageDto, Role, ImageFormData, ReviewStatus, ReviewableContentType, NsfwMode } from '../types';
 import {
-  Heart, Trash2, Edit, FolderPlus, Flag, Image, GitPullRequest, Clock, Plus, Download, Link2, Check,
-  Share2, Braces, Maximize2, ChevronLeft, ChevronRight, ArrowLeft, ImageOff, Code2, MessageSquareCode, Send, Play, Copy, Palette,
+  Heart, Trash2, Edit, FolderPlus, Flag, Image, GitPullRequest, Clock, Plus, Download, Check,
+  Share2, Braces, Maximize2, ChevronLeft, ChevronRight, ArrowLeft, ImageOff, Play, Palette,
 } from 'lucide-react';
 import { useMyPendingImageEdits } from '../hooks/useMyPendingImageEdits';
 import { invalidateNavBadges } from '../hooks/useNavBadges';
@@ -28,7 +28,8 @@ import SimilarImages from '../components/SimilarImages';
 import ColorPalette from '../components/ColorPalette';
 import { sfx } from '../utils/sfx';
 import { normalizeHex } from '../utils/imageFilters';
-import { Dropdown, DropdownTrigger, DropdownItem, DropdownSeparator } from '../components/Dropdown';
+import { DropdownTrigger } from '../components/Dropdown';
+import ShareMenu from '../components/ShareMenu';
 import NotFound from './NotFound';
 import { MetaTags } from '../hooks/useMetaTags';
 import { isBot } from '../utils/bot';
@@ -213,39 +214,6 @@ const ImageView = ({ id }: { id: string }) => {
     }
   };
 
-  const handleCopyImage = async () => {
-    const url = image ? safeExternalUrl(image.url) : undefined;
-    if (!url) return;
-    const png = (async () => {
-      const res = await fetch(url, { mode: 'cors', credentials: 'omit' });
-      if (!res.ok) throw new Error('fetch failed');
-      const blob = await res.blob();
-      if (blob.type === 'image/png') return blob;
-      const bitmap = await createImageBitmap(blob);
-      const canvas = document.createElement('canvas');
-      canvas.width = bitmap.width;
-      canvas.height = bitmap.height;
-      canvas.getContext('2d')?.drawImage(bitmap, 0, 0);
-      bitmap.close();
-      return new Promise<Blob>((resolve, reject) => canvas.toBlob((out) => (out ? resolve(out) : reject(new Error('encode failed'))), 'image/png'));
-    })();
-    try {
-      await navigator.clipboard.write([new ClipboardItem({ 'image/png': png })]);
-      flashCopied('image');
-      showNotification('success', 'Image copied to clipboard');
-    } catch {
-      showNotification('error', 'Could not copy the image');
-    }
-  };
-
-  const handleNativeShare = async () => {
-    if (!image) return;
-    try {
-      await navigator.share({ title: `Image #${image.id}`, url: pageUrl });
-    } catch {
-    }
-  };
-
   const handleDownload = async () => {
     if (!image || isDownloading) return;
     setIsDownloading(true);
@@ -405,8 +373,6 @@ const ImageView = ({ id }: { id: string }) => {
   const showLowRes = lowResSrc !== previewSrc && loadedSrc !== previewSrc;
   const isBroken = brokenSrc === previewSrc;
   const format = image.extension.replace(/^\./, '').toUpperCase() || '—';
-  const canShare = typeof navigator.share === 'function';
-  const canCopyImage = typeof ClipboardItem !== 'undefined' && typeof navigator.clipboard?.write === 'function' && !image.isAnimated;
   const position = nav ? `${nav.position.toLocaleString()} of ${nav.total.toLocaleString()}` : undefined;
 
   const entityChip = (opts: {
@@ -582,30 +548,15 @@ const ImageView = ({ id }: { id: string }) => {
                   <Download size={17} className={isDownloading ? 'animate-pulse' : ''} aria-hidden="true" />
               </button>
 
-              <Dropdown
-                  width="w-60"
-                  label="Share this image"
+              <ShareMenu
+                  image={image}
+                  onCopied={flashCopied}
                   trigger={
                       <DropdownTrigger className={secondaryAction}>
                           {copiedKey ? <Check size={17} className="text-success" aria-hidden="true" /> : <Share2 size={17} aria-hidden="true" />}
                       </DropdownTrigger>
                   }
-              >
-                  <DropdownItem onClick={() => copy('link', pageUrl, 'Link copied to clipboard')} icon={<Link2 size={16} />}>Copy page link</DropdownItem>
-                  <DropdownItem onClick={() => copy('url', image.url, 'Image URL copied to clipboard')} icon={<Image size={16} />}>Copy image URL</DropdownItem>
-                  {canCopyImage && (
-                      <DropdownItem onClick={handleCopyImage} icon={<Copy size={16} />}>Copy image</DropdownItem>
-                  )}
-                  <DropdownSeparator />
-                  <DropdownItem onClick={() => copy('md', `[![${altText}](${image.url})](${pageUrl})`, 'Markdown copied to clipboard')} icon={<Code2 size={16} />}>Copy as Markdown</DropdownItem>
-                  <DropdownItem onClick={() => copy('bb', `[url=${pageUrl}][img]${image.url}[/img][/url]`, 'BBCode copied to clipboard')} icon={<MessageSquareCode size={16} />}>Copy as BBCode</DropdownItem>
-                  {canShare && (
-                      <>
-                          <DropdownSeparator />
-                          <DropdownItem onClick={handleNativeShare} icon={<Send size={16} />}>Share…</DropdownItem>
-                      </>
-                  )}
-              </Dropdown>
+              />
 
               <button
                   type="button"
