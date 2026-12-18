@@ -2,6 +2,7 @@ import { createLocalStore } from './localStore';
 import { getEnv } from './env';
 
 export interface CdnOption {
+    name?: string;
     label: string;
     url: string;
 }
@@ -40,15 +41,39 @@ function parseCdnOptions(value: string | undefined): CdnOption[] {
     return options;
 }
 
+function parseConfiguredEndpoints(value: string | undefined): CdnOption[] {
+    if (!value) return [];
+    const options: CdnOption[] = [];
+
+    for (const entry of value.split(';')) {
+        const parts = entry.split('|');
+        if (parts.length !== 3) continue;
+        const [name, rawLabel, rawUrl] = parts.map((part) => part.trim());
+        const url = parseBaseUrl(rawUrl);
+        if (!/^[a-z][a-z0-9_]{0,31}$/.test(name) || !rawLabel || !url) continue;
+        options.push({ name, label: rawLabel, url: `${url.origin}${url.pathname === '/' ? '' : url.pathname}` });
+    }
+
+    return options;
+}
+
 function baseUrlValue(url: URL): string {
     return `${url.origin}${url.pathname === '/' ? '' : url.pathname}`;
 }
 
 const primaryBase = parseBaseUrl(getEnv('VITE_CDN_BASE_URL') || getEnv('VITE_CDN_ORIGIN'));
-const mirrorOptions = parseCdnOptions(getEnv('VITE_CDN_OPTIONS'));
+const mirrorOptions = [
+    ...parseConfiguredEndpoints(getEnv('VITE_CDN_ENDPOINTS')),
+    ...parseCdnOptions(getEnv('VITE_CDN_OPTIONS')),
+];
+const seenCdnUrls = new Set<string>();
 export const CDN_OPTIONS: CdnOption[] = primaryBase ? [
     { label: getEnv('VITE_CDN_PRIMARY_LABEL')?.trim() || 'Main CDN', url: baseUrlValue(primaryBase) },
-    ...mirrorOptions.filter((option) => option.url !== baseUrlValue(primaryBase)),
+    ...mirrorOptions.filter((option) => {
+        if (seenCdnUrls.has(option.url) || option.url === baseUrlValue(primaryBase)) return false;
+        seenCdnUrls.add(option.url);
+        return true;
+    }),
 ] : [];
 
 const selectedCdn = createLocalStore<string>(

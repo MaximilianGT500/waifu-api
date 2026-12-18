@@ -3,6 +3,7 @@ window.env = {
     VITE_DISCORD_CLIENT_ID: "",
     VITE_DISCORD_REDIRECT_URI: "",
     VITE_APP_TITLE: "",
+    VITE_APP_VERSION: "9.4.1",
     VITE_DOCS_URL: "",
     VITE_CONTACT_EMAIL: "",
     VITE_DISCORD_SERVER_URL: "",
@@ -17,5 +18,6 @@ window.env = {
     VITE_CDN_ORIGIN: "",
     VITE_CDN_BASE_URL: "",
     VITE_CDN_PRIMARY_LABEL: "",
+    VITE_CDN_ENDPOINTS: "",
     VITE_CDN_OPTIONS: ""
 };

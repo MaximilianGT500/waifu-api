@@ -105,7 +105,7 @@ error formats, review semantics and even the quirks of the old API are reproduce
 | Frontend   | **React 19 + Vite 8 + Tailwind CSS 4** | SPA served by nginx, runtime config via `/config.js`, three designs (Collector with Zen Maru Gothic, Manga with Dela Gothic One and Zen Kaku Gothic New, Classic with M PLUS 1, all self-hosted) |
 | Database   | **PostgreSQL 18** (pgvector image) | All data; EF-Core schema (PascalCase quoted identifiers) used as-is; also coordinates the instances (advisory locks) |
 | Storage    | **Cloudflare R2** (S3-compatible) | Original images, public-read |
-| CDN        | Cloudflare | `CDN_BASE_URL` + optional image resizing (`IMG_TRANSFORM_*`) |
+| CDN        | Cloudflare | `CDN_BASE_URL`, named replicas via `CDN_ENDPOINTS`, optional image resizing (`IMG_TRANSFORM_*`) |
 | Auth       | Discord OAuth2 | JWT (7 days) + API keys (`X-Api-Key`) |
 | Docs       | Docusaurus + OpenAPI | Static spec at [`openapi/WaifuApi.Web.json`](openapi/WaifuApi.Web.json), generated API reference |
 
@@ -185,7 +185,7 @@ commented template.
 | Discord | `DISCORD_CLIENT_ID/SECRET/REDIRECT_URI/SERVER_URL` | OAuth2 credentials |
 | JWT | `JWT_KEY` (≥32 random chars), `JWT_ISSUER`, `JWT_AUDIENCE`, `JWT_LIFETIME_HOURS` | Token signing/validation |
 | Storage | `S3_ACCESS_KEY/SECRET_KEY/SERVICE_URL/REGION/BUCKET_NAME/FORCE_PATH_STYLE/VERIFY_SSL` | Cloudflare R2 |
-| CDN | `CDN_BASE_URL`, `VITE_CDN_OPTIONS`, `CLOUDFLARE_ZONE_ID/API_TOKEN` | Image URLs, browser-selectable CDN replicas and cache purging |
+| CDN | `CDN_BASE_URL`, `CDN_ENDPOINTS`, `CLOUDFLARE_ZONE_ID/API_TOKEN` | Primary and replicated image URLs, browser-selectable CDN endpoints and cache purging |
 | Review | `REVIEW_*` | Review requirements & per-type role bypasses (`"None"` = no bypass) |
 | Permissions | `PERMISSIONS_*` | Minimum roles for uploads/edits/banner |
 | Limits | `IMAGE_*`, `*_DEFAULT_PAGE_SIZE`, `*_MAX_PAGE_SIZE`, `MAX_PAGE_SIZE_LIMIT`, `MAX_FILTER_VALUES`, `*_MAX_PER_USER` | Upload/pagination/quota limits |
@@ -198,17 +198,19 @@ The backend fails fast at startup when a required setting is missing, a URL is n
 `JWT_KEY` is too short or still the example placeholder (generate one with `openssl rand -base64 48`) or the
 Valkey password is still the example value.
 
-Set `VITE_CDN_OPTIONS` to a semicolon-separated list of `Name|URL` pairs to let each visitor choose a
-replicated image CDN from the appearance menu or **Account → This browser**. `CDN_BASE_URL` is included
-automatically as the first option; `VITE_CDN_PRIMARY_LABEL` changes its displayed name. For example:
+Set `CDN_ENDPOINTS` to a semicolon-separated list of `name|Display Name|Base URL` entries to expose
+replicated image CDNs in the API and let visitors choose one from the appearance menu or
+**Account → This browser**. The stable lowercase `name` becomes the `url_<name>` property in image
+responses; `CDN_BASE_URL` stays in `url` and is included as the first frontend option. For example:
 
 ```dotenv
 VITE_CDN_PRIMARY_LABEL=Global CDN
-VITE_CDN_OPTIONS=Europe|https://cdn-eu.example.com;Asia|https://cdn-asia.example.com
+CDN_ENDPOINTS=aws|AWS US East|https://cdn-aws.example.com;gcore|Gcore Europe|https://cdn-gcore.example.com
 ```
 
-Names appear in the selector, and the selected URL is saved only in that visitor's browser. The app maps
-image requests from `CDN_BASE_URL` to the chosen endpoint; API requests keep using `API_BASE_URL`.
+An image can then include `url`, `url_aws` and `url_gcore`. The display name and URL are configurable;
+the endpoint name is used as the JSON field suffix. A visitor's CDN choice is saved only in their browser.
+The app maps image requests from `CDN_BASE_URL` to the chosen endpoint; API requests keep using `API_BASE_URL`.
 
 ## 📈 Scaling
 

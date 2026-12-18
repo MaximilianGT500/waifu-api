@@ -24,8 +24,10 @@ csp_sources() {
 API_ORIGIN=$(origin_of "${VITE_API_URL:-}")
 CDN_ORIGIN=$(origin_of "${CDN_BASE_URL:-}")
 CDN_MIRROR_ORIGINS=$(
-  printf '%s' "${VITE_CDN_OPTIONS:-}" | tr ';' '\n' | sed -n 's/^[^|]*|//p' |
-    while IFS= read -r url; do origin_of "$url"; done | tr '\n' ' '
+  {
+    printf '%s' "${CDN_ENDPOINTS:-}" | tr ';' '\n' | sed -n 's/^[^|]*|[^|]*|//p'
+    printf '%s' "${VITE_CDN_OPTIONS:-}" | tr ';' '\n' | sed -n 's/^[^|]*|//p'
+  } | while IFS= read -r url; do origin_of "$url"; done | tr '\n' ' '
 )
 
 cat > "$HTML_DIR/config.js" <<CONFIG
@@ -45,10 +47,11 @@ window.env = {
   VITE_IMG_WIDTH_PARAM: $(js "${VITE_IMG_WIDTH_PARAM:-width}"),
   VITE_IMG_CARD_WIDTH: $(js "${VITE_IMG_CARD_WIDTH:-640}"),
   VITE_IMG_PREVIEW_WIDTH: $(js "${VITE_IMG_PREVIEW_WIDTH:-1280}"),
-  VITE_APP_VERSION: $(js "${VITE_APP_VERSION:-}"),
+  VITE_APP_VERSION: $(js "${VITE_APP_VERSION:-9.4.1}"),
   VITE_CDN_ORIGIN: $(js "$CDN_ORIGIN"),
   VITE_CDN_BASE_URL: $(js "${CDN_BASE_URL:-}"),
   VITE_CDN_PRIMARY_LABEL: $(js "${VITE_CDN_PRIMARY_LABEL:-Main CDN}"),
+  VITE_CDN_ENDPOINTS: $(js "${CDN_ENDPOINTS:-}"),
   VITE_CDN_OPTIONS: $(js "${VITE_CDN_OPTIONS:-}")
 };
 CONFIG

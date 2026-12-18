@@ -3,7 +3,7 @@
   "info": {
     "title": "Waifu API",
     "description": "The API for your Waifu content. Access thousands of categorized anime illustrations via our robust REST API or browse freely.",
-    "version": "7.0.0",
+    "version": "9.4.1",
     "contact": {
       "email": "support@lunoxia.de"
     }
@@ -1718,6 +1718,11 @@
       },
       "ImageDto": {
         "type": "object",
+        "description": "In addition to `url`, each endpoint configured in CDN_ENDPOINTS adds a `url_<name>` property. For example, an endpoint named `aws` adds `url_aws`.",
+        "additionalProperties": {
+          "type": "string",
+          "description": "URL for a configured CDN endpoint; the property key is url_<name>."
+        },
         "properties": {
           "id": { "type": "integer", "format": "int64" },
           "perceptualHash": { "type": "string" },

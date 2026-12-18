@@ -13,6 +13,7 @@ export interface ImageDto {
   height: number;
   byteSize: number;
   url: string;
+  [key: `url_${string}`]: string | undefined;
   tags: Tag[];
   albums?: AlbumDto[];
   favorites: number;

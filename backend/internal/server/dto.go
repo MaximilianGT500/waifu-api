@@ -1,6 +1,9 @@
 package server
 
 import (
+	"bytes"
+	"encoding/json"
+	"sort"
 	"strconv"
 	"time"
 )
@@ -70,26 +73,82 @@ type imageAlbumRef struct {
 }
 
 type imageDto struct {
-	ID             int64           `json:"id"`
-	PerceptualHash string          `json:"perceptualHash"`
-	Extension      string          `json:"extension"`
-	DominantColor  string          `json:"dominantColor"`
-	Source         *string         `json:"source"`
-	Artists        []artistDto     `json:"artists"`
-	UploaderID     *int64          `json:"uploaderId"`
-	UploadedAt     time.Time       `json:"uploadedAt"`
-	IsNsfw         bool            `json:"isNsfw"`
-	IsAnimated     bool            `json:"isAnimated"`
-	Width          int64           `json:"width"`
-	Height         int64           `json:"height"`
-	ByteSize       int64           `json:"byteSize"`
-	URL            string          `json:"url"`
-	Tags           []tagDto        `json:"tags"`
-	ReviewStatus   string          `json:"reviewStatus"`
-	Favorites      int64           `json:"favorites"`
-	LikedAt        *time.Time      `json:"likedAt"`
-	AddedToAlbumAt *time.Time      `json:"addedToAlbumAt"`
-	Albums         []imageAlbumRef `json:"albums"`
+	ID             int64             `json:"id"`
+	PerceptualHash string            `json:"perceptualHash"`
+	Extension      string            `json:"extension"`
+	DominantColor  string            `json:"dominantColor"`
+	Source         *string           `json:"source"`
+	Artists        []artistDto       `json:"artists"`
+	UploaderID     *int64            `json:"uploaderId"`
+	UploadedAt     time.Time         `json:"uploadedAt"`
+	IsNsfw         bool              `json:"isNsfw"`
+	IsAnimated     bool              `json:"isAnimated"`
+	Width          int64             `json:"width"`
+	Height         int64             `json:"height"`
+	ByteSize       int64             `json:"byteSize"`
+	URL            string            `json:"url"`
+	CDNURLs        map[string]string `json:"-"`
+	Tags           []tagDto          `json:"tags"`
+	ReviewStatus   string            `json:"reviewStatus"`
+	Favorites      int64             `json:"favorites"`
+	LikedAt        *time.Time        `json:"likedAt"`
+	AddedToAlbumAt *time.Time        `json:"addedToAlbumAt"`
+	Albums         []imageAlbumRef   `json:"albums"`
+}
+
+func (d imageDto) MarshalJSON() ([]byte, error) {
+	type imageDtoJSON imageDto
+	base, err := json.Marshal(imageDtoJSON(d))
+	if err != nil {
+		return nil, err
+	}
+	return appendCDNURLFields(base, d.CDNURLs)
+}
+
+func (u exportUpload) MarshalJSON() ([]byte, error) {
+	type exportUploadJSON exportUpload
+	base, err := json.Marshal(exportUploadJSON(u))
+	if err != nil {
+		return nil, err
+	}
+	return appendCDNURLFields(base, u.CDNURLs)
+}
+
+func appendCDNURLFields(base []byte, urls map[string]string) ([]byte, error) {
+	if len(urls) == 0 {
+		return base, nil
+	}
+
+	names := make([]string, 0, len(urls))
+	for name := range urls {
+		names = append(names, name)
+	}
+	sort.Strings(names)
+
+	var fields bytes.Buffer
+	for i, name := range names {
+		key, err := json.Marshal("url_" + name)
+		if err != nil {
+			return nil, err
+		}
+		value, err := json.Marshal(urls[name])
+		if err != nil {
+			return nil, err
+		}
+		if i > 0 {
+			fields.WriteByte(',')
+		}
+		fields.Write(key)
+		fields.WriteByte(':')
+		fields.Write(value)
+	}
+
+	out := make([]byte, 0, len(base)+fields.Len()+1)
+	out = append(out, base[:len(base)-1]...)
+	out = append(out, ',')
+	out = append(out, fields.Bytes()...)
+	out = append(out, '}')
+	return out, nil
 }
 
 type albumDto struct {

@@ -151,9 +151,10 @@ services:
       VITE_IMG_CARD_WIDTH: "${IMG_CARD_WIDTH:-640}"
       VITE_IMG_PREVIEW_WIDTH: "${IMG_PREVIEW_WIDTH:-1280}"
       VITE_CDN_PRIMARY_LABEL: "${VITE_CDN_PRIMARY_LABEL:-Main CDN}"
+      VITE_CDN_ENDPOINTS: "${CDN_ENDPOINTS:-}"
       VITE_CDN_OPTIONS: "${VITE_CDN_OPTIONS:-}"
       # Version shown in the UI (sidebar); set VERSION in .env or via tag.
-      VITE_APP_VERSION: "${VERSION:-0.0.0}"
+      VITE_APP_VERSION: "${VERSION:-9.4.1}"
       # Content-Security-Policy: the SPA may only connect to itself, the API and the CDN (image downloads).
       CDN_BASE_URL: "${CDN_BASE_URL:-}"
       # Optional extra CSP sources (space separated), e.g. a separate image resizing host.

@@ -70,7 +70,7 @@ jobs:
             fi
           else
             # Branch/PR builds are not releases: they are published as "main" and "sha-<commit>" only.
-            VERSION="9.4.0"
+            VERSION="9.4.1"
           fi
 
           MAJOR=$(echo "$VERSION" | cut -d. -f1)

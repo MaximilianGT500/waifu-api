@@ -72,6 +72,10 @@
     var env = window.env || {};
     var seen = {};
     var preconnects = [[env.VITE_API_URL, 'anonymous'], [env.VITE_CDN_ORIGIN, null]];
+    String(env.VITE_CDN_ENDPOINTS || '').split(';').forEach(function (option) {
+      var parts = option.split('|');
+      if (parts.length === 3) preconnects.push([parts[2], null]);
+    });
     String(env.VITE_CDN_OPTIONS || '').split(';').forEach(function (option) {
       var divider = option.indexOf('|');
       if (divider > 0) preconnects.push([option.slice(divider + 1), null]);

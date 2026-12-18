@@ -15,12 +15,13 @@ import (
 )
 
 type Config struct {
-	APIBasePath string
-	APIBaseURL  string
-	FrontendURL string
-	AppName     string
-	CDNBaseURL  string
-	Environment string
+	APIBasePath  string
+	APIBaseURL   string
+	FrontendURL  string
+	AppName      string
+	CDNBaseURL   string
+	CDNEndpoints []CDNEndpoint
+	Environment  string
 
 	DBHost             string
 	DBPort             int
@@ -65,6 +66,12 @@ type Config struct {
 	CORSAllowAll   bool
 	Cluster        ClusterConfig
 	Cache          CacheConfig
+}
+
+type CDNEndpoint struct {
+	Name  string
+	Label string
+	URL   string
 }
 
 type CacheConfig struct {
@@ -211,6 +218,11 @@ func Load(envPath string) (*Config, error) {
 	c.FrontendURL = strings.TrimRight(env("FRONTEND_URL", "http://localhost:5173"), "/")
 	c.AppName = env("APP_NAME", "Waifu API")
 	c.CDNBaseURL = env("CDN_BASE_URL", "")
+	var endpointErr error
+	c.CDNEndpoints, endpointErr = parseCDNEndpoints(env("CDN_ENDPOINTS", ""))
+	if endpointErr != nil {
+		return nil, endpointErr
+	}
 	c.Environment = env("APP_ENV", "production")
 
 	c.DBHost = env("POSTGRES_HOST", "db")
@@ -506,6 +518,22 @@ func (c *Config) Validate() error {
 			return fmt.Errorf("%s must be an absolute http(s) URL", name)
 		}
 	}
+	seenCDNNames := make(map[string]struct{}, len(c.CDNEndpoints))
+	for _, endpoint := range c.CDNEndpoints {
+		if !cdnEndpointNamePattern.MatchString(endpoint.Name) {
+			return fmt.Errorf("CDN_ENDPOINTS name %q must start with a lowercase letter and contain only lowercase letters, digits or underscores", endpoint.Name)
+		}
+		if strings.TrimSpace(endpoint.Label) == "" {
+			return fmt.Errorf("CDN_ENDPOINTS endpoint %q must have a display label", endpoint.Name)
+		}
+		if !isCDNEndpointURL(endpoint.URL) {
+			return fmt.Errorf("CDN_ENDPOINTS URL for %q must be an absolute http(s) base URL without credentials, query or fragment", endpoint.Name)
+		}
+		if _, ok := seenCDNNames[endpoint.Name]; ok {
+			return fmt.Errorf("CDN_ENDPOINTS contains duplicate endpoint name %q", endpoint.Name)
+		}
+		seenCDNNames[endpoint.Name] = struct{}{}
+	}
 	switch c.DBSSLMode {
 	case "disable", "allow", "prefer", "require", "verify-ca", "verify-full":
 	default:
@@ -602,6 +630,51 @@ func isHTTPURL(raw string) bool {
 		return false
 	}
 	return (u.Scheme == "http" || u.Scheme == "https") && u.Host != ""
+}
+
+var cdnEndpointNamePattern = regexp.MustCompile(`^[a-z][a-z0-9_]{0,31}$`)
+
+func isCDNEndpointURL(raw string) bool {
+	u, err := url.Parse(strings.TrimSpace(raw))
+	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
+		return false
+	}
+	return u.User == nil && u.RawQuery == "" && u.Fragment == ""
+}
+
+func parseCDNEndpoints(raw string) ([]CDNEndpoint, error) {
+	var endpoints []CDNEndpoint
+	seen := make(map[string]struct{})
+	for i, entry := range strings.Split(raw, ";") {
+		entry = strings.TrimSpace(entry)
+		if entry == "" {
+			continue
+		}
+		parts := strings.Split(entry, "|")
+		if len(parts) != 3 {
+			return nil, fmt.Errorf("CDN_ENDPOINTS entry %d must use name|display name|base URL format", i+1)
+		}
+		endpoint := CDNEndpoint{
+			Name:  strings.TrimSpace(parts[0]),
+			Label: strings.TrimSpace(parts[1]),
+			URL:   strings.TrimRight(strings.TrimSpace(parts[2]), "/"),
+		}
+		if !cdnEndpointNamePattern.MatchString(endpoint.Name) {
+			return nil, fmt.Errorf("CDN_ENDPOINTS name %q must start with a lowercase letter and contain only lowercase letters, digits or underscores", endpoint.Name)
+		}
+		if endpoint.Label == "" {
+			return nil, fmt.Errorf("CDN_ENDPOINTS endpoint %q must have a display label", endpoint.Name)
+		}
+		if !isCDNEndpointURL(endpoint.URL) {
+			return nil, fmt.Errorf("CDN_ENDPOINTS URL for %q must be an absolute http(s) base URL without credentials, query or fragment", endpoint.Name)
+		}
+		if _, ok := seen[endpoint.Name]; ok {
+			return nil, fmt.Errorf("CDN_ENDPOINTS contains duplicate endpoint name %q", endpoint.Name)
+		}
+		seen[endpoint.Name] = struct{}{}
+		endpoints = append(endpoints, endpoint)
+	}
+	return endpoints, nil
 }
 
 func positive(v, def int) int {

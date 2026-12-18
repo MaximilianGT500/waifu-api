@@ -3,6 +3,7 @@ package server
 import (
 	"context"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -222,6 +223,7 @@ func (s *Server) imageDtos(rows []imageRow, opts hydrateOptions, c *imageChildre
 			Height:         row.Height,
 			ByteSize:       row.ByteSize,
 			URL:            s.s3.PublicURL(imageKey(row.ID, row.Extension)),
+			CDNURLs:        s.alternateCDNURLs(imageKey(row.ID, row.Extension)),
 			ReviewStatus:   reviewStatusString(row.ReviewStatus),
 			Artists:        []artistDto{},
 			Tags:           []tagDto{},
@@ -248,6 +250,17 @@ func (s *Server) imageDtos(rows []imageRow, opts hydrateOptions, c *imageChildre
 		out[i] = dto
 	}
 	return out
+}
+
+func (s *Server) alternateCDNURLs(key string) map[string]string {
+	if s.cfg == nil || len(s.cfg.CDNEndpoints) == 0 {
+		return nil
+	}
+	urls := make(map[string]string, len(s.cfg.CDNEndpoints))
+	for _, endpoint := range s.cfg.CDNEndpoints {
+		urls[endpoint.Name] = strings.TrimRight(endpoint.URL, "/") + "/" + key
+	}
+	return urls
 }
 
 func imageRowIDs(rows []imageRow) []int64 {

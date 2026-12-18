@@ -92,6 +92,7 @@ export default defineConfig(({ mode }) => {
     envDir: '../',
     define: {
       'import.meta.env.VITE_CDN_BASE_URL': JSON.stringify(env.CDN_BASE_URL || ''),
+      'import.meta.env.VITE_CDN_ENDPOINTS': JSON.stringify(env.CDN_ENDPOINTS || ''),
     },
     build: {
       sourcemap: false,

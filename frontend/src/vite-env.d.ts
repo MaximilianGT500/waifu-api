@@ -21,6 +21,7 @@ interface Window {
     VITE_CDN_ORIGIN?: string;
     VITE_CDN_BASE_URL?: string;
     VITE_CDN_PRIMARY_LABEL?: string;
+    VITE_CDN_ENDPOINTS?: string;
     VITE_CDN_OPTIONS?: string;
   }
 }
@@ -45,6 +46,7 @@ interface ImportMetaEnv {
   readonly VITE_CDN_ORIGIN?: string
   readonly VITE_CDN_BASE_URL?: string
   readonly VITE_CDN_PRIMARY_LABEL?: string
+  readonly VITE_CDN_ENDPOINTS?: string
   readonly VITE_CDN_OPTIONS?: string
 }
 

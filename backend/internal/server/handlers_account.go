@@ -99,12 +99,13 @@ type exportAPIKey struct {
 }
 
 type exportUpload struct {
-	ID           int64     `json:"id"`
-	URL          string    `json:"url"`
-	Source       *string   `json:"source"`
-	IsNsfw       bool      `json:"isNsfw"`
-	UploadedAt   time.Time `json:"uploadedAt"`
-	ReviewStatus string    `json:"reviewStatus"`
+	ID           int64             `json:"id"`
+	URL          string            `json:"url"`
+	CDNURLs      map[string]string `json:"-"`
+	Source       *string           `json:"source"`
+	IsNsfw       bool              `json:"isNsfw"`
+	UploadedAt   time.Time         `json:"uploadedAt"`
+	ReviewStatus string            `json:"reviewStatus"`
 }
 
 type exportNamed struct {
@@ -224,6 +225,7 @@ func (s *Server) handleExportMe(w http.ResponseWriter, r *http.Request) {
 				return err
 			}
 			u.URL = s.s3.PublicURL(imageKey(u.ID, ext))
+			u.CDNURLs = s.alternateCDNURLs(imageKey(u.ID, ext))
 			u.ReviewStatus = reviewStatusString(rs)
 			out.Uploads = append(out.Uploads, u)
 		}
