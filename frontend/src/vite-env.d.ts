@@ -19,6 +19,9 @@ interface Window {
     VITE_IMG_PREVIEW_WIDTH?: string;
     VITE_APP_VERSION?: string;
     VITE_CDN_ORIGIN?: string;
+    VITE_CDN_BASE_URL?: string;
+    VITE_CDN_PRIMARY_LABEL?: string;
+    VITE_CDN_OPTIONS?: string;
   }
 }
 
@@ -40,6 +43,9 @@ interface ImportMetaEnv {
   readonly VITE_IMG_PREVIEW_WIDTH?: string
   readonly VITE_APP_VERSION?: string
   readonly VITE_CDN_ORIGIN?: string
+  readonly VITE_CDN_BASE_URL?: string
+  readonly VITE_CDN_PRIMARY_LABEL?: string
+  readonly VITE_CDN_OPTIONS?: string
 }
 
 interface ImportMeta {

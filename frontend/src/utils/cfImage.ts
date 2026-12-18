@@ -1,4 +1,5 @@
 import { getEnv } from './env';
+import { cdnUrl } from './cdn';
 
 const DEFAULT_CARD_WIDTH = 640;
 const DEFAULT_PREVIEW_WIDTH = 1280;
@@ -15,16 +16,17 @@ const cardWidth = () => Number(getEnv('VITE_IMG_CARD_WIDTH')) || DEFAULT_CARD_WI
 const previewWidth = () => Number(getEnv('VITE_IMG_PREVIEW_WIDTH')) || DEFAULT_PREVIEW_WIDTH;
 
 function resize(url: string, width: number): string {
-    if (!transformEnabled()) return url;
+    const selectedUrl = cdnUrl(url);
+    if (!transformEnabled()) return selectedUrl;
     const path = transformPath();
-    if (!path) return url;
+    if (!path) return selectedUrl;
     let u: URL;
     try {
-        u = new URL(url);
+        u = new URL(selectedUrl);
     } catch {
-        return url;
+        return selectedUrl;
     }
-    if (isLocalHost(u.hostname)) return url;
+    if (isLocalHost(u.hostname)) return selectedUrl;
     const last = path.slice(-1);
     const sep = last === ',' || last === '/' ? '' : path.includes('=') ? ',' : '/';
     return `${u.origin}${path}${sep}${widthParam()}=${width}${u.pathname}`;
@@ -32,7 +34,7 @@ function resize(url: string, width: number): string {
 
 function srcSet(url: string, widths: number[], originalWidth?: number): string | undefined {
     const usable = originalWidth ? widths.filter((w) => w < originalWidth) : widths;
-    if (usable.length === 0 || resize(url, usable[0]) === url) return undefined;
+    if (usable.length === 0 || !transformEnabled() || !transformPath() || resize(url, usable[0]) === cdnUrl(url)) return undefined;
     return usable.map((w) => `${resize(url, w)} ${w}w`).join(', ');
 }
 

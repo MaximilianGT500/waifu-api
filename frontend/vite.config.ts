@@ -90,6 +90,9 @@ export default defineConfig(({ mode }) => {
   return {
     plugins: [designSwitch(), react(), tailwindcss(), preloadFonts(), precompress()],
     envDir: '../',
+    define: {
+      'import.meta.env.VITE_CDN_BASE_URL': JSON.stringify(env.CDN_BASE_URL || ''),
+    },
     build: {
       sourcemap: false,
       assetsInlineLimit: (file: string) => (file.endsWith('.woff2') ? false : undefined),

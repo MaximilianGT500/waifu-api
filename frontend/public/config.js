@@ -14,5 +14,8 @@ window.env = {
     VITE_IMG_WIDTH_PARAM: "width",
     VITE_IMG_CARD_WIDTH: "640",
     VITE_IMG_PREVIEW_WIDTH: "1280",
-    VITE_CDN_ORIGIN: ""
+    VITE_CDN_ORIGIN: "",
+    VITE_CDN_BASE_URL: "",
+    VITE_CDN_PRIMARY_LABEL: "",
+    VITE_CDN_OPTIONS: ""
 };

@@ -2,7 +2,7 @@ import { ReactNode, useState } from 'react';
 import { Link } from 'react-router';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import {
-    Activity, ChevronLeft, ChevronRight, Download, Flag, GitPullRequest, Heart, History, Key, Library, Loader2, Bookmark,
+    Activity, ChevronLeft, ChevronRight, Download, Flag, GitPullRequest, Heart, History, Key, Library, Loader2, Bookmark, Globe2,
     Palette, ShieldCheck, Upload as UploadIcon, LucideIcon, LayoutGrid,
 } from 'lucide-react';
 import api from '../services/api';
@@ -24,6 +24,7 @@ import { useTheme } from '../context/ThemeContext';
 import { ACCENTS } from '../utils/accent';
 import { themeLabel } from '../utils/theme';
 import { describeGalleryView, isDefaultGalleryView, resetGalleryView, savedGalleryFilters, useGalleryView } from '../utils/galleryView';
+import { CDN_OPTIONS, setSelectedCdn, useSelectedCdn } from '../utils/cdn';
 
 const UPLOADS_PAGE_SIZE = 12;
 
@@ -73,6 +74,7 @@ const Account = () => {
     const { showNotification } = useNotification();
     const design = useDesign();
     const { resolvedTheme, theme, accent } = useTheme();
+    const selectedCdn = useSelectedCdn();
     const recent = useRecentImages();
     const saved = useSavedSearches();
     const [galleryView] = useGalleryView();
@@ -153,6 +155,7 @@ const Account = () => {
     const accentLabel = ACCENTS.find((a) => a.id === accent)?.label ?? 'Default';
     const modeLabel = theme === 'system' ? `System (${resolvedTheme})` : themeLabel(resolvedTheme);
     const page = uploads.data;
+    const currentCdn = CDN_OPTIONS.find((option) => option.url === selectedCdn) ?? CDN_OPTIONS[0];
 
     return (
         <div className="page">
@@ -238,6 +241,23 @@ const Account = () => {
                         <Row icon={LayoutGrid} title="Gallery view" detail={describeGalleryView(galleryView)}>
                             <button type="button" onClick={resetGalleryView} disabled={galleryViewIsDefault} className="btn btn-ghost btn-sm">Reset</button>
                         </Row>
+                        {CDN_OPTIONS.length > 1 && currentCdn && (
+                            <Row
+                                icon={Globe2}
+                                title="Image CDN"
+                                detail={<span>Images use <strong>{currentCdn.label}</strong>: <code className="break-all">{currentCdn.url}</code>. Saved in this browser.</span>}
+                            >
+                                <label className="sr-only" htmlFor="image-cdn">Image CDN</label>
+                                <select
+                                    id="image-cdn"
+                                    value={currentCdn.url}
+                                    onChange={(event) => setSelectedCdn(event.target.value)}
+                                    className="max-w-48 rounded-full border-2 border-border bg-card px-3 py-2 text-sm font-bold text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                                >
+                                    {CDN_OPTIONS.map((option) => <option key={option.url} value={option.url}>{option.label}</option>)}
+                                </select>
+                            </Row>
+                        )}
                         <Row icon={ShieldCheck} title="NSFW content" detail={consent ? 'Allowed in this browser' : 'Hidden until you confirm your age'}>
                             {consent && <button type="button" onClick={withdrawConsent} className="btn btn-ghost btn-sm">Hide again</button>}
                         </Row>

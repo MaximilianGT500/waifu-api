@@ -71,7 +71,12 @@
   try {
     var env = window.env || {};
     var seen = {};
-    [[env.VITE_API_URL, 'anonymous'], [env.VITE_CDN_ORIGIN, null]].forEach(function (entry) {
+    var preconnects = [[env.VITE_API_URL, 'anonymous'], [env.VITE_CDN_ORIGIN, null]];
+    String(env.VITE_CDN_OPTIONS || '').split(';').forEach(function (option) {
+      var divider = option.indexOf('|');
+      if (divider > 0) preconnects.push([option.slice(divider + 1), null]);
+    });
+    preconnects.forEach(function (entry) {
       if (!entry[0]) return;
       var url = new URL(entry[0], window.location.href);
       if (!/^https?:$/.test(url.protocol) || url.origin === window.location.origin) return;

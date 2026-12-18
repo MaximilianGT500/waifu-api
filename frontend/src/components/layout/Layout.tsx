@@ -28,7 +28,9 @@ import { useHotkeys, dialogOpen, modKeyLabel } from '../../hooks/useHotkeys';
 import { readNsfwBlur, setNsfwBlur } from '../../utils/nsfwBlur';
 import type { PaletteDestination } from '../CommandPalette';
 import ThemeHint from '../ThemeHint';
+import CdnMenuOptions from '../CdnMenuOptions';
 import { WELCOME_EVENT, shouldWelcome, takeDesignHint } from '../../utils/welcome';
+import { CDN_OPTIONS } from '../../utils/cdn';
 
 const CommandPalette = lazy(() => import('../CommandPalette'));
 const ShortcutsDialog = lazy(() => import('../ShortcutsDialog'));
@@ -291,7 +293,8 @@ const Layout = () => {
                         <div className="relative">
                             <Dropdown
                                 width="w-[17rem]"
-                                label="Change color theme, accent, design and effects"
+                                className="max-h-[calc(100dvh-6rem)] overflow-y-auto"
+                                label={CDN_OPTIONS.length > 1 ? 'Change appearance, image CDN and effects' : 'Change color theme, accent, design and effects'}
                                 onOpen={() => setIsHintOpen(false)}
                                 trigger={
                                     <DropdownTrigger className="theme-menu-trigger grid size-10 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-card hover:text-foreground">
@@ -322,6 +325,7 @@ const Layout = () => {
                                         <DropdownItem key={id} onClick={() => switchDesign(id)} active={design === id} icon={<DesignIcon design={id} />}>{label}</DropdownItem>
                                     ))}
                                 </div>
+                                <CdnMenuOptions />
                                 <DropdownSeparator />
                                 <div role="group" aria-label="Effects">
                                     <DropdownLabel>Effects</DropdownLabel>

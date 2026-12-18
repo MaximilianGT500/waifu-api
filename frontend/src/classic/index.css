@@ -3,6 +3,7 @@
 @source '../context';
 @source '../hooks';
 @source '../utils';
+@source '../components/CdnMenuOptions.tsx';
 
 @custom-variant dark (&:where(.dark, .dark *));
 @custom-variant motion-safe (&:where(:root:not([data-motion='off']) *));

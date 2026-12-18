@@ -25,6 +25,7 @@ import { displayUrl, safeExternalUrl } from '../../utils/safeUrl';
 import { safeColor } from '../../utils/color';
 import { nowIso } from '../../utils/time';
 import { isId } from '../../utils/ids';
+import { cdnUrl } from '../../utils/cdn';
 
 const ImagePage = () => {
   const { id } = useParams<{ id: string }>();
@@ -281,7 +282,7 @@ const ImageView = ({ id }: { id: string }) => {
             style={tint ? { backgroundColor: `color-mix(in oklab, ${tint} 24%, var(--secondary))` } : undefined}
           >
             <img
-                src={image.url}
+                src={cdnUrl(image.url)}
                 alt={artistNames ? `Image #${image.id} by ${artistNames}` : `Image #${image.id}`}
                 width={image.width}
                 height={image.height}

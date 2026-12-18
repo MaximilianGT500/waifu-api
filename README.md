@@ -185,7 +185,7 @@ commented template.
 | Discord | `DISCORD_CLIENT_ID/SECRET/REDIRECT_URI/SERVER_URL` | OAuth2 credentials |
 | JWT | `JWT_KEY` (≥32 random chars), `JWT_ISSUER`, `JWT_AUDIENCE`, `JWT_LIFETIME_HOURS` | Token signing/validation |
 | Storage | `S3_ACCESS_KEY/SECRET_KEY/SERVICE_URL/REGION/BUCKET_NAME/FORCE_PATH_STYLE/VERIFY_SSL` | Cloudflare R2 |
-| CDN | `CDN_BASE_URL`, `CLOUDFLARE_ZONE_ID/API_TOKEN` | Image URLs + cache purging |
+| CDN | `CDN_BASE_URL`, `VITE_CDN_OPTIONS`, `CLOUDFLARE_ZONE_ID/API_TOKEN` | Image URLs, browser-selectable CDN replicas and cache purging |
 | Review | `REVIEW_*` | Review requirements & per-type role bypasses (`"None"` = no bypass) |
 | Permissions | `PERMISSIONS_*` | Minimum roles for uploads/edits/banner |
 | Limits | `IMAGE_*`, `*_DEFAULT_PAGE_SIZE`, `*_MAX_PAGE_SIZE`, `MAX_PAGE_SIZE_LIMIT`, `MAX_FILTER_VALUES`, `*_MAX_PER_USER` | Upload/pagination/quota limits |
@@ -197,6 +197,18 @@ commented template.
 The backend fails fast at startup when a required setting is missing, a URL is not an absolute http(s) URL,
 `JWT_KEY` is too short or still the example placeholder (generate one with `openssl rand -base64 48`) or the
 Valkey password is still the example value.
+
+Set `VITE_CDN_OPTIONS` to a semicolon-separated list of `Name|URL` pairs to let each visitor choose a
+replicated image CDN from the appearance menu or **Account → This browser**. `CDN_BASE_URL` is included
+automatically as the first option; `VITE_CDN_PRIMARY_LABEL` changes its displayed name. For example:
+
+```dotenv
+VITE_CDN_PRIMARY_LABEL=Global CDN
+VITE_CDN_OPTIONS=Europe|https://cdn-eu.example.com;Asia|https://cdn-asia.example.com
+```
+
+Names appear in the selector, and the selected URL is saved only in that visitor's browser. The app maps
+image requests from `CDN_BASE_URL` to the chosen endpoint; API requests keep using `API_BASE_URL`.
 
 ## 📈 Scaling
 

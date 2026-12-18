@@ -1,5 +1,6 @@
 import { lazy } from 'react'
 import { Routes, Route } from 'react-router'
+import { useSelectedCdn } from '../utils/cdn'
 import Home from './pages/Home'
 import Layout from './components/layout/Layout'
 
@@ -27,8 +28,9 @@ const NotFound = lazy(() => import('./pages/NotFound'))
 const CollectorOnly = lazy(() => import('./pages/CollectorOnly'))
 
 function App() {
+    const selectedCdn = useSelectedCdn();
     return (
-        <Routes>
+        <Routes key={selectedCdn}>
             <Route path="/" element={<Layout />}>
                 <Route index element={<Home />} />
                 <Route path="gallery" element={<Gallery />} />

@@ -41,6 +41,7 @@ import { nowIso } from '../utils/time';
 import { isId } from '../utils/ids';
 import { useHolo } from '../hooks/useHolo';
 import { imgCard, imgPreview, imgPreviewSrcSet } from '../utils/cfImage';
+import { cdnUrl } from '../utils/cdn';
 import { patchCachedImage } from '../utils/imageCache';
 import { copyText } from '../utils/clipboard';
 import { extendBrowseContext, neighboursOf } from '../utils/browseContext';
@@ -74,7 +75,7 @@ const preloadDetailImage = (image: ImageDto, original: boolean) => {
   const preload = new window.Image();
   preload.decoding = 'async';
   if (original) {
-    preload.src = url;
+    preload.src = cdnUrl(url);
     return;
   }
   const srcSet = imgPreviewSrcSet(url, image.width);
@@ -217,7 +218,7 @@ const ImageView = ({ id }: { id: string }) => {
   const handleDownload = async () => {
     if (!image || isDownloading) return;
     setIsDownloading(true);
-    const url = safeExternalUrl(image.url);
+    const url = safeExternalUrl(cdnUrl(image.url));
     if (!url) {
       setIsDownloading(false);
       return;
@@ -729,7 +730,7 @@ const ImageView = ({ id }: { id: string }) => {
 
         {isViewerOpen && !needsConsent && (
             <Lightbox
-                url={image.url}
+                url={cdnUrl(image.url)}
                 alt={altText}
                 width={image.width}
                 height={image.height}

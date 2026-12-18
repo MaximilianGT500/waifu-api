@@ -15,6 +15,8 @@ import { getEnv } from '../../../utils/env';
 import { DESIGNS, currentDesign, switchDesign } from '../../../utils/design';
 import { ACCENTS } from '../../../utils/accent';
 import { flashCoachMark, takeDesignHint } from '../../../utils/welcome';
+import CdnMenuOptions from '../../../components/CdnMenuOptions';
+import { CDN_OPTIONS } from '../../../utils/cdn';
 import { useNotification } from '../../../context/NotificationContext';
 import { Role } from '../../../types';
 import { useNavBadges, invalidateNavBadges } from '../../../hooks/useNavBadges';
@@ -332,7 +334,8 @@ const Layout = () => {
                         <div className="flex items-center gap-1.5 sm:gap-2">
                             <Dropdown
                                 width="w-[17rem]"
-                                label="Change color theme, accent, design and effects"
+                                className="max-h-[calc(100dvh-6rem)] overflow-y-auto"
+                                label={CDN_OPTIONS.length > 1 ? 'Change appearance, image CDN and effects' : 'Change color theme, accent, design and effects'}
                                 trigger={
                                     <DropdownTrigger className="theme-menu-trigger grid size-10 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground">
                                         {resolvedTheme === 'light' ? <Sun size={19} aria-hidden="true" /> : resolvedTheme === 'midnight' ? <MoonStar size={19} aria-hidden="true" /> : <Moon size={19} aria-hidden="true" />}
@@ -362,6 +365,7 @@ const Layout = () => {
                                         <DropdownItem key={id} onClick={() => switchDesign(id)} active={design === id} icon={id === 'collector' ? <Sparkles size={16} /> : id === 'manga' ? <BookOpen size={16} /> : <History size={16} />}>{label}</DropdownItem>
                                     ))}
                                 </div>
+                                <CdnMenuOptions />
                                 <DropdownSeparator />
                                 <div role="group" aria-label="Effects">
                                     <DropdownLabel>Effects</DropdownLabel>

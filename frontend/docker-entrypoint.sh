@@ -23,6 +23,10 @@ csp_sources() {
 
 API_ORIGIN=$(origin_of "${VITE_API_URL:-}")
 CDN_ORIGIN=$(origin_of "${CDN_BASE_URL:-}")
+CDN_MIRROR_ORIGINS=$(
+  printf '%s' "${VITE_CDN_OPTIONS:-}" | tr ';' '\n' | sed -n 's/^[^|]*|//p' |
+    while IFS= read -r url; do origin_of "$url"; done | tr '\n' ' '
+)
 
 cat > "$HTML_DIR/config.js" <<CONFIG
 window.env = {
@@ -42,7 +46,10 @@ window.env = {
   VITE_IMG_CARD_WIDTH: $(js "${VITE_IMG_CARD_WIDTH:-640}"),
   VITE_IMG_PREVIEW_WIDTH: $(js "${VITE_IMG_PREVIEW_WIDTH:-1280}"),
   VITE_APP_VERSION: $(js "${VITE_APP_VERSION:-}"),
-  VITE_CDN_ORIGIN: $(js "$CDN_ORIGIN")
+  VITE_CDN_ORIGIN: $(js "$CDN_ORIGIN"),
+  VITE_CDN_BASE_URL: $(js "${CDN_BASE_URL:-}"),
+  VITE_CDN_PRIMARY_LABEL: $(js "${VITE_CDN_PRIMARY_LABEL:-Main CDN}"),
+  VITE_CDN_OPTIONS: $(js "${VITE_CDN_OPTIONS:-}")
 };
 CONFIG
 
@@ -74,7 +81,7 @@ MANIFEST
 EXTRA_CONNECT=$(csp_sources "${CSP_CONNECT_SRC:-}")
 EXTRA_IMG=$(csp_sources "${CSP_IMG_SRC:-}")
 
-CSP="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: ${API_ORIGIN} ${CDN_ORIGIN} ${EXTRA_IMG}; media-src 'self' blob: https: ${CDN_ORIGIN} ${EXTRA_IMG}; font-src 'self' data:; connect-src 'self' ${API_ORIGIN} ${CDN_ORIGIN} ${EXTRA_CONNECT}; manifest-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+CSP="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: ${API_ORIGIN} ${CDN_ORIGIN} ${EXTRA_IMG}; media-src 'self' blob: https: ${CDN_ORIGIN} ${EXTRA_IMG}; font-src 'self' data:; connect-src 'self' ${API_ORIGIN} ${CDN_ORIGIN} ${CDN_MIRROR_ORIGINS} ${EXTRA_CONNECT}; manifest-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
 CSP=$(printf '%s' "$CSP" | tr -s ' ')
 
 mkdir -p "$(dirname "$SNIPPET")"
