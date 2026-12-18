@@ -521,7 +521,7 @@ func (c *Config) Validate() error {
 	seenCDNNames := make(map[string]struct{}, len(c.CDNEndpoints))
 	for _, endpoint := range c.CDNEndpoints {
 		if !cdnEndpointNamePattern.MatchString(endpoint.Name) {
-			return fmt.Errorf("CDN_ENDPOINTS name %q must start with a lowercase letter and contain only lowercase letters, digits or underscores", endpoint.Name)
+			return fmt.Errorf("CDN_ENDPOINTS name %q must start with a lowercase letter or digit and contain only lowercase letters, digits or underscores", endpoint.Name)
 		}
 		if strings.TrimSpace(endpoint.Label) == "" {
 			return fmt.Errorf("CDN_ENDPOINTS endpoint %q must have a display label", endpoint.Name)
@@ -632,7 +632,7 @@ func isHTTPURL(raw string) bool {
 	return (u.Scheme == "http" || u.Scheme == "https") && u.Host != ""
 }
 
-var cdnEndpointNamePattern = regexp.MustCompile(`^[a-z][a-z0-9_]{0,31}$`)
+var cdnEndpointNamePattern = regexp.MustCompile(`^[a-z0-9][a-z0-9_]{0,31}$`)
 
 func isCDNEndpointURL(raw string) bool {
 	u, err := url.Parse(strings.TrimSpace(raw))
@@ -660,7 +660,7 @@ func parseCDNEndpoints(raw string) ([]CDNEndpoint, error) {
 			URL:   strings.TrimRight(strings.TrimSpace(parts[2]), "/"),
 		}
 		if !cdnEndpointNamePattern.MatchString(endpoint.Name) {
-			return nil, fmt.Errorf("CDN_ENDPOINTS name %q must start with a lowercase letter and contain only lowercase letters, digits or underscores", endpoint.Name)
+			return nil, fmt.Errorf("CDN_ENDPOINTS name %q must start with a lowercase letter or digit and contain only lowercase letters, digits or underscores", endpoint.Name)
 		}
 		if endpoint.Label == "" {
 			return nil, fmt.Errorf("CDN_ENDPOINTS endpoint %q must have a display label", endpoint.Name)

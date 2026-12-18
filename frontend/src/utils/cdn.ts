@@ -50,7 +50,7 @@ function parseConfiguredEndpoints(value: string | undefined): CdnOption[] {
         if (parts.length !== 3) continue;
         const [name, rawLabel, rawUrl] = parts.map((part) => part.trim());
         const url = parseBaseUrl(rawUrl);
-        if (!/^[a-z][a-z0-9_]{0,31}$/.test(name) || !rawLabel || !url) continue;
+        if (!/^[a-z0-9][a-z0-9_]{0,31}$/.test(name) || !rawLabel || !url) continue;
         options.push({ name, label: rawLabel, url: `${url.origin}${url.pathname === '/' ? '' : url.pathname}` });
     }
 

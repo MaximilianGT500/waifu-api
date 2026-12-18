@@ -3,6 +3,7 @@ package server
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"sort"
 	"strconv"
 	"time"
@@ -143,12 +144,38 @@ func appendCDNURLFields(base []byte, urls map[string]string) ([]byte, error) {
 		fields.Write(value)
 	}
 
+	urlField := []byte(`,"url":`)
+	urlFieldIndex := bytes.Index(base, urlField)
+	if urlFieldIndex < 0 {
+		return nil, errors.New("serialized image is missing its url field")
+	}
+	urlValueStart := urlFieldIndex + len(urlField)
+	urlValueEnd, err := jsonStringEnd(base, urlValueStart)
+	if err != nil {
+		return nil, err
+	}
+
 	out := make([]byte, 0, len(base)+fields.Len()+1)
-	out = append(out, base[:len(base)-1]...)
+	out = append(out, base[:urlValueEnd]...)
 	out = append(out, ',')
 	out = append(out, fields.Bytes()...)
-	out = append(out, '}')
+	out = append(out, base[urlValueEnd:]...)
 	return out, nil
+}
+
+func jsonStringEnd(data []byte, start int) (int, error) {
+	if start >= len(data) || data[start] != '"' {
+		return 0, errors.New("serialized url field is not a JSON string")
+	}
+	for i := start + 1; i < len(data); i++ {
+		switch data[i] {
+		case '\\':
+			i++
+		case '"':
+			return i + 1, nil
+		}
+	}
+	return 0, errors.New("serialized url field has an unterminated JSON string")
 }
 
 type albumDto struct {

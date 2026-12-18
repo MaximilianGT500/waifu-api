@@ -23,9 +23,10 @@ csp_sources() {
 
 API_ORIGIN=$(origin_of "${VITE_API_URL:-}")
 CDN_ORIGIN=$(origin_of "${CDN_BASE_URL:-}")
+CDN_ENDPOINTS_VALUE=${CDN_ENDPOINTS:-${VITE_CDN_ENDPOINTS:-}}
 CDN_MIRROR_ORIGINS=$(
   {
-    printf '%s' "${CDN_ENDPOINTS:-}" | tr ';' '\n' | sed -n 's/^[^|]*|[^|]*|//p'
+    printf '%s' "$CDN_ENDPOINTS_VALUE" | tr ';' '\n' | sed -n 's/^[^|]*|[^|]*|//p'
     printf '%s' "${VITE_CDN_OPTIONS:-}" | tr ';' '\n' | sed -n 's/^[^|]*|//p'
   } | while IFS= read -r url; do origin_of "$url"; done | tr '\n' ' '
 )
@@ -51,7 +52,7 @@ window.env = {
   VITE_CDN_ORIGIN: $(js "$CDN_ORIGIN"),
   VITE_CDN_BASE_URL: $(js "${CDN_BASE_URL:-}"),
   VITE_CDN_PRIMARY_LABEL: $(js "${VITE_CDN_PRIMARY_LABEL:-Main CDN}"),
-  VITE_CDN_ENDPOINTS: $(js "${CDN_ENDPOINTS:-}"),
+  VITE_CDN_ENDPOINTS: $(js "$CDN_ENDPOINTS_VALUE"),
   VITE_CDN_OPTIONS: $(js "${VITE_CDN_OPTIONS:-}")
 };
 CONFIG
