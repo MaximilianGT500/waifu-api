@@ -49,6 +49,7 @@ const readLanguage = (): SnippetLanguage => {
 const PRESETS: { label: string; search: string }[] = [
     { label: 'One random portrait', search: 'orientation=Portrait&isAnimated=False&orderBy=Random&pageSize=1' },
     { label: 'Ten newest', search: 'orderBy=UploadedAt&pageSize=10' },
+    { label: 'Phone wallpapers', search: 'screen=1080x1920&maxCrop=25&isAnimated=False&pageSize=6' },
     { label: 'Most popular, wide', search: 'orientation=Landscape&width=%3E%3D1920&orderBy=Favorites&pageSize=5' },
 ];
 
@@ -498,6 +499,20 @@ const Playground = () => {
                         </div>
                         {(dimension('width').invalid || dimension('height').invalid) && (
                             <p className="field-error">Use a whole number, optionally after &gt;, &gt;=, &lt;, &lt;= or =. Invalid values are left out of the request.</p>
+                        )}
+                    </Section>
+
+                    <Section title="Screen fit" hint="Cover a display without enlarging the source. Crop is the maximum percentage of image area lost.">
+                        <div className="grid grid-cols-2 gap-2">
+                            <label className="field-label">Screen (px)
+                                <input className="input" placeholder="1920x1080" value={search.get('screen') ?? ''} onChange={e => setSingle('screen', e.target.value)} />
+                            </label>
+                            <label className="field-label">Max crop (%)
+                                <input className="input" type="number" min={0} max={100} placeholder="35" disabled={!search.get('screen')} value={search.get('maxCrop') ?? ''} onChange={e => setSingle('maxCrop', e.target.value)} />
+                            </label>
+                        </div>
+                        {['screen', 'maxCrop'].some(key => search.get(key) && !params.some(([k]) => k === key)) && (
+                            <p className="field-error">Use WIDTHxHEIGHT (1–16384 each) and a whole percentage (0–100). Invalid filters are omitted.</p>
                         )}
                     </Section>
 

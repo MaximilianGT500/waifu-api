@@ -14,6 +14,8 @@ export const useGalleryParams = (defaultSort = ImageOrderBy.Random) => {
     const isAnimated = (searchParams.get('isAnimated') as AnimatedMode) || AnimatedMode.All;
     const height = searchParams.get('height') || '';
     const width = searchParams.get('width') || '';
+    const screen = searchParams.get('screen') || undefined;
+    const maxCrop = screen ? searchParams.get('maxCrop') || undefined : undefined;
     const byteSize = searchParams.get('byteSize') || '';
     const includedTags = searchParams.getAll('includedTags');
     const excludedTags = searchParams.getAll('excludedTags');
@@ -36,15 +38,15 @@ export const useGalleryParams = (defaultSort = ImageOrderBy.Random) => {
     if (isNaN(pageSize) || pageSize < 1) pageSize = DEFAULT_PAGE_SIZE;
     if (pageSize > 100) pageSize = 100;
 
-    const prevFiltersRef = useRef(JSON.stringify({ isNsfw, orderBy, orientation, isAnimated, height, width, byteSize, includedTags, excludedTags, includedArtists, excludedArtists, includedIds, excludedIds, uploaderId, reviewStatus, color, colorTolerance, uploadedAfter, uploadedBefore }));
+    const prevFiltersRef = useRef(JSON.stringify({ isNsfw, orderBy, orientation, isAnimated, height, width, byteSize, screen, maxCrop, includedTags, excludedTags, includedArtists, excludedArtists, includedIds, excludedIds, uploaderId, reviewStatus, color, colorTolerance, uploadedAfter, uploadedBefore }));
 
     useEffect(() => {
-        const currentFilters = JSON.stringify({ isNsfw, orderBy, orientation, isAnimated, height, width, byteSize, includedTags, excludedTags, includedArtists, excludedArtists, includedIds, excludedIds, uploaderId, reviewStatus, color, colorTolerance, uploadedAfter, uploadedBefore });
+        const currentFilters = JSON.stringify({ isNsfw, orderBy, orientation, isAnimated, height, width, byteSize, screen, maxCrop, includedTags, excludedTags, includedArtists, excludedArtists, includedIds, excludedIds, uploaderId, reviewStatus, color, colorTolerance, uploadedAfter, uploadedBefore });
         if (prevFiltersRef.current !== currentFilters) {
             if (page !== 1) setSearchParams(prev => { prev.set('page', '1'); return prev; });
             prevFiltersRef.current = currentFilters;
         }
-    }, [isNsfw, orderBy, orientation, isAnimated, height, width, byteSize, includedTags, excludedTags, includedArtists, excludedArtists, includedIds, excludedIds, uploaderId, reviewStatus, color, colorTolerance, uploadedAfter, uploadedBefore, page, setSearchParams]);
+    }, [isNsfw, orderBy, orientation, isAnimated, height, width, byteSize, screen, maxCrop, includedTags, excludedTags, includedArtists, excludedArtists, includedIds, excludedIds, uploaderId, reviewStatus, color, colorTolerance, uploadedAfter, uploadedBefore, page, setSearchParams]);
 
     useEffect(() => {
         if (!searchParams.has('orderBy')) setSearchParams(prev => { prev.set('orderBy', defaultSort); return prev; }, { replace: true });
@@ -63,7 +65,7 @@ export const useGalleryParams = (defaultSort = ImageOrderBy.Random) => {
         orderBy,
         orientation: orientation !== Orientation.All ? orientation : undefined,
         isAnimated: isAnimated !== AnimatedMode.All ? isAnimated : undefined,
-        width, height, byteSize,
+        width, height, byteSize, screen, maxCrop,
         includedTags, excludedTags, includedArtists, excludedArtists, includedIds, excludedIds,
         uploaderId: uploaderId || undefined,
         reviewStatus: reviewStatus !== ReviewStatusFilter.Accepted ? reviewStatus : undefined,

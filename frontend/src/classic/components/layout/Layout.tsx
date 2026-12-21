@@ -3,7 +3,7 @@ import { useTheme } from '../../../context/ThemeContext';
 import { useAuth } from '../../../context/AuthContext';
 import {
     Sun, Moon, Menu, X, LogOut, Upload as UploadIcon,
-    Home, Image as ImageIcon, Tag as TagIcon, PanelLeftClose, PanelLeftOpen,
+    Home, Image as ImageIcon, Tag as TagIcon, Wallpaper, PanelLeftClose, PanelLeftOpen,
     User as UserIcon, Library, ChevronDown, Palette, Key, Users as UsersIcon, Flag, BarChart, Monitor, Book, Mail, Activity, HardDrive, FolderGit2, FileText, GitPullRequest, Megaphone, Scale, ShieldCheck,
     LucideIcon, Sparkles, History, WandSparkles, BookOpen, MoonStar,
 } from 'lucide-react';
@@ -198,6 +198,7 @@ const Layout = () => {
             entries: [
                 { key: 'home', to: '/', label: 'Home', icon: Home },
                 { key: 'gallery', to: '/gallery', label: 'Gallery', icon: ImageIcon },
+                { key: 'studio', to: '/studio', label: 'Wallpapers', icon: Wallpaper },
                 { key: 'albums', to: '/albums', label: 'Albums', icon: Library },
                 { key: 'tags', to: '/tags', label: 'Tags', icon: TagIcon },
                 { key: 'artists', to: '/artists', label: 'Artists', icon: Palette },

@@ -1,9 +1,10 @@
+import { sizeKey, suggestedScreen } from '../../utils/screen';
 import { useState, useEffect, useEffectEvent, useRef } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useParams, useNavigate, Link } from 'react-router';
 import api from '../../services/api';
 import { ImageDto, Role, ImageFormData, ReviewStatus, ReviewStatusFilter, ReviewableContentType } from '../../types';
-import { Heart, Trash2, Edit, FolderPlus, Flag, Image, GitPullRequest, Clock, Plus, Download, Link2, Check } from 'lucide-react';
+import { Heart, Trash2, Edit, FolderPlus, Flag, Image, GitPullRequest, Clock, Plus, Download, Wallpaper, Link2, Check } from 'lucide-react';
 import { useMyPendingImageEdits } from '../../hooks/useMyPendingImageEdits';
 import { invalidateNavBadges } from '../../hooks/useNavBadges';
 import { useAuth } from '../../context/AuthContext';
@@ -355,6 +356,12 @@ const ImageView = ({ id }: { id: string }) => {
                   {linkCopied ? <Check size={17} className="text-success" aria-hidden="true" /> : <Link2 size={17} aria-hidden="true" />}
               </button>
             </div>
+
+            {!image.isNsfw && !image.isAnimated && image.reviewStatus === ReviewStatus.Accepted && (
+              <Link className="btn btn-secondary w-full" to={`/studio?image=${image.id}&screen=${sizeKey(suggestedScreen(image))}`}>
+                <Wallpaper size={17} aria-hidden="true" /> Open in Wallpaper Studio
+              </Link>
+            )}
 
             <div className="flex flex-wrap gap-2">
               <button

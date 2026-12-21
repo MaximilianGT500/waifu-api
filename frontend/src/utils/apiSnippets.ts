@@ -20,7 +20,7 @@ export function apiBaseUrl(): string {
 }
 
 const IMAGE_LIST_PARAMS = [
-    'isNsfw', 'isAnimated', 'orientation', 'orderBy', 'width', 'height', 'byteSize',
+    'isNsfw', 'isAnimated', 'orientation', 'orderBy', 'width', 'height', 'byteSize', 'screen', 'maxCrop',
     'includedTags', 'excludedTags', 'includedArtists', 'excludedArtists', 'includedIds', 'excludedIds',
     'uploaderId', 'reviewStatus', 'color', 'colorTolerance', 'uploadedAfter', 'uploadedBefore', 'mine', 'includeMyPending',
     'page', 'pageSize',

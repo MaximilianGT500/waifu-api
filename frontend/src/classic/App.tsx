@@ -7,6 +7,7 @@ import Layout from './components/layout/Layout'
 const Login = lazy(() => import('./pages/Login'))
 const Upload = lazy(() => import('./pages/Upload'))
 const Callback = lazy(() => import('./pages/Callback'))
+const WallpaperStudio = lazy(() => import('../pages/WallpaperStudio'))
 const Gallery = lazy(() => import('./pages/Gallery'))
 const Tags = lazy(() => import('./pages/Tags'))
 const Artists = lazy(() => import('./pages/Artists'))
@@ -33,6 +34,7 @@ function App() {
         <Routes key={selectedCdn}>
             <Route path="/" element={<Layout />}>
                 <Route index element={<Home />} />
+                <Route path="studio" element={<WallpaperStudio />} />
                 <Route path="gallery" element={<Gallery />} />
                 <Route path="albums" element={<Albums />} />
                 <Route path="albums/:id" element={<AlbumPage />} />

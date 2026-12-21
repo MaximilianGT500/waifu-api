@@ -1,8 +1,10 @@
+import { parseScreen, validCrop } from './screen.ts';
+
 export const DIMENSION_PATTERN = /^(>=|<=|>|<|=)?\d{1,9}$/;
 
 const LIST_KEYS = ['includedTags', 'excludedTags', 'includedArtists', 'excludedArtists'];
 
-const ORDER: string[] = ['isNsfw', 'orientation', 'isAnimated', ...LIST_KEYS, 'width', 'height', 'byteSize', 'color', 'colorTolerance', 'orderBy', 'page', 'pageSize'];
+const ORDER: string[] = ['isNsfw', 'orientation', 'isAnimated', ...LIST_KEYS, 'width', 'height', 'byteSize', 'screen', 'maxCrop', 'color', 'colorTolerance', 'orderBy', 'page', 'pageSize'];
 const NUMERIC = new Set(['page', 'pageSize', 'colorTolerance']);
 const DIMENSIONS = new Set(['width', 'height', 'byteSize']);
 const HEX = /^[0-9A-Fa-f]{6}$/;
@@ -15,6 +17,8 @@ export const requestParams = (search: URLSearchParams): [string, string][] => {
             if (!trimmed) continue;
             if (DIMENSIONS.has(key) && !DIMENSION_PATTERN.test(trimmed)) continue;
             if (NUMERIC.has(key) && !/^\d{1,4}$/.test(trimmed)) continue;
+            if (key === 'screen' && !parseScreen(trimmed)) continue;
+            if (key === 'maxCrop' && (!parseScreen(search.get('screen')) || !validCrop(trimmed))) continue;
             if (key === 'color' && !HEX.test(trimmed)) continue;
             entries.push([key, trimmed]);
         }

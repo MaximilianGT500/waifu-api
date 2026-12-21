@@ -3,7 +3,7 @@ import { useTheme } from '../../context/ThemeContext';
 import { useAuth } from '../../context/AuthContext';
 import {
     Sun, Moon, MoonStar, Menu, X, LogOut, Upload as UploadIcon,
-    Home, Image as ImageIcon, Tag as TagIcon,
+    Home, Image as ImageIcon, Tag as TagIcon, Wallpaper,
     User as UserIcon, Library, ChevronDown, Palette, Key, Users as UsersIcon, Flag, BarChart, Monitor, HardDrive, GitPullRequest, Megaphone,
     LucideIcon, Sparkles, History, WandSparkles, Search, Info, Shield, Mail, EyeOff, BookOpen, FlaskConical,
 } from 'lucide-react';
@@ -190,6 +190,7 @@ const Layout = () => {
     const tabs: NavEntry[] = [
         { key: 'home', to: '/', label: 'Home', icon: Home },
         { key: 'gallery', to: '/gallery', label: 'Gallery', icon: ImageIcon },
+        { key: 'studio', to: '/studio', label: 'Wallpapers', icon: Wallpaper },
         { key: 'albums', to: '/albums', label: 'Albums', icon: Library },
         { key: 'tags', to: '/tags', label: 'Tags', icon: TagIcon },
         { key: 'artists', to: '/artists', label: 'Artists', icon: Palette },

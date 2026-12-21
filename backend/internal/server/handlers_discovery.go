@@ -308,7 +308,7 @@ type atomFeed struct {
 }
 
 var feedFilterParams = []string{
-	"isNsfw", "isAnimated", "orientation", "width", "height", "byteSize", "includedTags", "excludedTags",
+	"isNsfw", "isAnimated", "orientation", "width", "height", "screen", "maxCrop", "byteSize", "includedTags", "excludedTags",
 	"includedArtists", "excludedArtists", "color", "colorTolerance", "uploadedAfter", "uploadedBefore",
 }
 

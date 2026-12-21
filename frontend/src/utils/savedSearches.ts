@@ -5,7 +5,7 @@ const MAX = 30;
 const MAX_NAME = 80;
 
 const QUERY_PARAMS = [
-    'isNsfw', 'orientation', 'isAnimated', 'width', 'height', 'byteSize',
+    'isNsfw', 'orientation', 'isAnimated', 'width', 'height', 'byteSize', 'screen', 'maxCrop',
     'includedTags', 'excludedTags', 'includedArtists', 'excludedArtists',
     'includedIds', 'excludedIds', 'uploaderId', 'reviewStatus', 'orderBy',
     'color', 'colorTolerance', 'since', 'uploadedAfter', 'uploadedBefore',

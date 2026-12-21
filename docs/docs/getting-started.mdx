@@ -146,6 +146,23 @@ curl "${baseUrl}/images?IsNsfw=All"`}</CodeBlock>;
 
 See the [Tags](./tags.mdx) page for more details on how tags and NSFW filtering interact.
 
+### Find wallpapers for a screen
+
+`screen=WIDTHxHEIGHT` filters out images that would require upscaling. `maxCrop` is the largest percentage of **source area** you are willing to discard to fill the screen. It defaults to 35 when a screen is set. At 0 the aspect ratio must match exactly; at 100 only the minimum dimensions matter. Neither parameter changes the returned file.
+
+export const StudioExample = () => {
+  const baseUrl = useApiBaseUrl();
+  return <CodeBlock language="bash">{`curl "${baseUrl}/images?screen=1080x1920&maxCrop=30&isAnimated=False&isNsfw=False&orderBy=Favorites&pageSize=12"`}</CodeBlock>;
+};
+
+<StudioExample />
+
+For example, a 1600 × 2000 original loses 20% of its area when filling a 1080 × 1080 square. It matches `maxCrop=20` but not `maxCrop=19`. A 1000 × 1000 file does not fit either way.
+
+Supply one screen (1–16384 pixels per dimension) and optionally one whole percentage from 0 to 100. A percentage without a screen, repeated values, malformed sizes or out-of-range values return HTTP 400. The filters work with image lists, album image lists, facets and Atom feeds. Without either parameter the original behavior is unchanged.
+
+Visit `/studio` on the frontend to frame a public still, preview a lock screen, and export files locally. Content rights remain with the respective creators.
+
 ### Filter by Artist
 
 You can filter images by artist ID using `IncludedArtists`:

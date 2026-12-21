@@ -67,7 +67,7 @@ func cacheableImageFilter(f *imageFilter, ident *auth.Identity) bool {
 
 func imageListKey(f *imageFilter, order listOrder) string {
 	var b strings.Builder
-	for _, v := range []string{f.isNsfw, f.isAnimated, f.orientation, f.width, f.height, f.byteSize} {
+	for _, v := range []string{f.isNsfw, f.isAnimated, f.orientation, f.width, f.height, f.byteSize, f.screen.key()} {
 		b.WriteString(v)
 		b.WriteByte(0)
 	}

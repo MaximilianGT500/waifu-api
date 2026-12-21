@@ -1,10 +1,11 @@
+import { sizeKey, suggestedScreen } from '../utils/screen';
 import { useState, useEffect, ReactNode, CSSProperties } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useParams, useNavigate, useLocation, Link } from 'react-router';
 import api, { httpStatus } from '../services/api';
 import { ImageDto, Role, ImageFormData, ReviewStatus, ReviewableContentType, NsfwMode } from '../types';
 import {
-  Heart, Trash2, Edit, FolderPlus, Flag, Image, GitPullRequest, Clock, Plus, Download, Check,
+  Heart, Trash2, Edit, FolderPlus, Flag, Image, GitPullRequest, Clock, Plus, Download, Check, Wallpaper,
   Share2, Braces, Maximize2, ChevronLeft, ChevronRight, ArrowLeft, ImageOff, Play, Palette,
 } from 'lucide-react';
 import { useMyPendingImageEdits } from '../hooks/useMyPendingImageEdits';
@@ -569,6 +570,12 @@ const ImageView = ({ id }: { id: string }) => {
                   <Braces size={17} aria-hidden="true" />
               </button>
             </div>
+
+            {!image.isNsfw && !image.isAnimated && image.reviewStatus === ReviewStatus.Accepted && (
+              <Link className="btn btn-secondary w-full" to={`/studio?image=${image.id}&screen=${sizeKey(suggestedScreen(image))}`}>
+                <Wallpaper size={17} aria-hidden="true" /> Open in Wallpaper Studio
+              </Link>
+            )}
 
             <div className="panel px-5 text-sm">
               <dl className="grid grid-cols-2 gap-4 pb-4 pt-5">

@@ -49,6 +49,7 @@ type imageFilter struct {
 	orderBy                  string
 	orientation              string
 	width, height, byteSize  string
+	screen                   *screenFit
 	uploaderID               *int64
 	reviewStatus             string
 	includeMyPending         bool
@@ -108,6 +109,9 @@ func (s *Server) parseImageFilters(r *http.Request, ident *auth.Identity) (*imag
 	f.mine = queryBool(r, "mine", false)
 	f.includeMyPendingChildren = queryBool(r, "includeMyPendingChildren", false)
 
+	if f.screen, err = parseScreen(r); err != nil {
+		return nil, err
+	}
 	f.width = strings.TrimSpace(queryGet(r, "width"))
 	f.height = strings.TrimSpace(queryGet(r, "height"))
 	f.byteSize = strings.TrimSpace(queryGet(r, "byteSize"))
@@ -336,6 +340,9 @@ func buildResolvedImageConds(rf *resolvedImageFilter, ident *auth.Identity, albu
 		conds = append(conds, `i."IsAnimated"`)
 	case "False":
 		conds = append(conds, `NOT i."IsAnimated"`)
+	}
+	if f.screen != nil {
+		conds = append(conds, f.screen.condition(a))
 	}
 	switch f.orientation {
 	case "Landscape":

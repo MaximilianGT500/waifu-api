@@ -4,6 +4,7 @@
 @source '../hooks';
 @source '../utils';
 @source '../components/CdnMenuOptions.tsx';
+@source '../components/ScreenFilter.tsx';
 
 @custom-variant dark (&:where(.dark, .dark *));
 @custom-variant motion-safe (&:where(:root:not([data-motion='off']) *));

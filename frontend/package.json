@@ -1,10 +1,11 @@
 {
   "name": "waifu-frontend",
   "private": true,
-  "version": "9.4.1",
+  "version": "9.5.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "test": "node --test tests/studio.test.mjs",
     "build": "tsc -p . && tsc -p tsconfig.node.json && vite build",
     "typecheck": "tsc -p . && tsc -p tsconfig.node.json",
     "lint": "oxlint --deny-warnings",

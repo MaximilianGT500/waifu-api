@@ -154,7 +154,7 @@ services:
       VITE_CDN_ENDPOINTS: "${CDN_ENDPOINTS:-}"
       VITE_CDN_OPTIONS: "${VITE_CDN_OPTIONS:-}"
       # Version shown in the UI (sidebar); set VERSION in .env or via tag.
-      VITE_APP_VERSION: "${VERSION:-9.4.1}"
+      VITE_APP_VERSION: "${VERSION:-9.5.0}"
       # Content-Security-Policy: the SPA may only connect to itself, the API and the CDN (image downloads).
       CDN_BASE_URL: "${CDN_BASE_URL:-}"
       # Optional extra CSP sources (space separated), e.g. a separate image resizing host.

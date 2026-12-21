@@ -23,6 +23,8 @@ export interface ImageFilters {
   width?: string;
   height?: string;
   byteSize?: string;
+  screen?: string;
+  maxCrop?: string;
   albumId?: string;
   albumUserId?: string;
   enabled?: boolean;
@@ -51,6 +53,8 @@ async function fetchImages(filters: ImageFilters, user: User | null, signal?: Ab
       width: filters.width,
       height: filters.height,
       byteSize: filters.byteSize,
+      screen: filters.screen,
+      maxCrop: filters.maxCrop,
       page: filters.page,
       pageSize: filters.pageSize,
       uploaderId: filters.uploaderId,

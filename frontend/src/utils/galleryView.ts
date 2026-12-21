@@ -33,7 +33,7 @@ export const useGalleryView = () => {
 const FILTERS_KEY = 'gallery-filters';
 
 const REMEMBERED_KEYS = new Set([
-    'orderBy', 'isNsfw', 'orientation', 'isAnimated', 'width', 'height', 'byteSize', 'pageSize',
+    'orderBy', 'isNsfw', 'orientation', 'isAnimated', 'width', 'height', 'byteSize', 'screen', 'maxCrop', 'pageSize',
     'includedTags', 'excludedTags', 'includedArtists', 'excludedArtists', 'includedIds', 'excludedIds',
     'color', 'colorTolerance', 'since',
 ]);

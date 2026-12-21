@@ -3,7 +3,7 @@
   "info": {
     "title": "Waifu API",
     "description": "The API for your Waifu content. Access thousands of categorized anime illustrations via our robust REST API or browse freely.",
-    "version": "9.4.1",
+    "version": "9.5.0",
     "contact": {
       "email": "support@lunoxia.de"
     }
@@ -504,7 +504,9 @@
           { "$ref": "#/components/parameters/IsNsfw" },
           { "$ref": "#/components/parameters/IsAnimated" },
           { "$ref": "#/components/parameters/OrderBy" },
-          { "$ref": "#/components/parameters/Orientation" }
+          { "$ref": "#/components/parameters/Orientation" },
+          { "$ref": "#/components/parameters/Screen" },
+          { "$ref": "#/components/parameters/MaxCrop" }
         ],
         "responses": {
           "200": {
@@ -583,6 +585,8 @@
           { "$ref": "#/components/parameters/IsAnimated" },
           { "$ref": "#/components/parameters/OrderBy" },
           { "$ref": "#/components/parameters/Orientation" },
+          { "$ref": "#/components/parameters/Screen" },
+          { "$ref": "#/components/parameters/MaxCrop" },
           { "name": "includedTags", "in": "query", "schema": { "type": "array", "items": { "type": "string" } } },
           { "name": "excludedTags", "in": "query", "schema": { "type": "array", "items": { "type": "string" } } },
           { "name": "includedArtists", "in": "query", "schema": { "type": "array", "items": { "type": "string" } } },
@@ -624,6 +628,8 @@
           { "$ref": "#/components/parameters/IsNsfw" },
           { "$ref": "#/components/parameters/IsAnimated" },
           { "$ref": "#/components/parameters/Orientation" },
+          { "$ref": "#/components/parameters/Screen" },
+          { "$ref": "#/components/parameters/MaxCrop" },
           { "name": "includedTags", "in": "query", "schema": { "type": "array", "items": { "type": "string" } } },
           { "name": "excludedTags", "in": "query", "schema": { "type": "array", "items": { "type": "string" } } },
           { "name": "includedArtists", "in": "query", "schema": { "type": "array", "items": { "type": "string" } } },
@@ -655,6 +661,8 @@
           { "$ref": "#/components/parameters/IsNsfw" },
           { "$ref": "#/components/parameters/IsAnimated" },
           { "$ref": "#/components/parameters/Orientation" },
+          { "$ref": "#/components/parameters/Screen" },
+          { "$ref": "#/components/parameters/MaxCrop" },
           { "name": "includedTags", "in": "query", "schema": { "type": "array", "items": { "type": "string" } } },
           { "name": "excludedTags", "in": "query", "schema": { "type": "array", "items": { "type": "string" } } },
           { "name": "includedArtists", "in": "query", "schema": { "type": "array", "items": { "type": "string" } } },
@@ -1600,6 +1608,8 @@
   },
   "components": {
     "parameters": {
+      "Screen": { "name": "screen", "in": "query", "schema": { "type": "string", "pattern": "^[1-9][0-9]{0,4}[xX][1-9][0-9]{0,4}$", "example": "1920x1080" }, "description": "Target WIDTHxHEIGHT, 1–16384 pixels per side. Only returns images that can cover the screen without upscaling. Does not resize the original. See maxCrop." },
+      "MaxCrop": { "name": "maxCrop", "in": "query", "schema": { "type": "integer", "minimum": 0, "maximum": 100 }, "description": "Requires screen. Maximum percent of source area discarded to fill that screen, inclusive (default 35 with screen). 0 requires an exact aspect ratio. 100 only checks pixel dimensions." },
       "Page": { "name": "page", "in": "query", "schema": { "type": "integer", "default": 1 } },
       "PageSize": { "name": "pageSize", "in": "query", "schema": { "type": "integer" } },
       "IsNsfw": { "name": "isNsfw", "in": "query", "schema": { "type": "string", "enum": ["False", "True", "All"], "default": "False" } },

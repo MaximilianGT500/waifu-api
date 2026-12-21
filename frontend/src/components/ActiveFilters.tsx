@@ -25,7 +25,7 @@ interface Chip {
 }
 
 const FILTER_PARAMS = [
-    'isNsfw', 'orientation', 'isAnimated', 'width', 'height', 'byteSize',
+    'isNsfw', 'orientation', 'isAnimated', 'width', 'height', 'byteSize', 'screen', 'maxCrop',
     'includedTags', 'excludedTags', 'includedArtists', 'excludedArtists',
     'includedIds', 'excludedIds', 'uploaderId', 'reviewStatus',
     ...EXTRA_FILTER_PARAMS,
@@ -66,6 +66,9 @@ const ActiveFilters = ({ searchParams, setSearchParams, totalCount, isLoading = 
     if (isNsfw === NsfwMode.True || isNsfw === NsfwMode.All) {
         chips.push({ key: 'nsfw', tone: 'neutral', label: isNsfw === NsfwMode.True ? 'NSFW only' : 'Includes NSFW', title: 'Show safe images only', remove: removeKey('isNsfw') });
     }
+    const screen = searchParams.get('screen');
+    if (screen) chips.push({ key: 'screen', tone: 'neutral', label: `${screen} · ≤ ${searchParams.get('maxCrop') || '35'}% crop`, title: 'Any screen',
+        remove: (prev) => { prev.delete('screen'); prev.delete('maxCrop'); } });
     const orientation = searchParams.get('orientation');
     if (orientation && orientation !== Orientation.All) {
         chips.push({ key: 'orientation', tone: 'neutral', label: orientation, title: 'Any orientation', remove: removeKey('orientation') });

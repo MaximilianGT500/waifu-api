@@ -68,7 +68,7 @@ interface GalleryLayoutProps {
 }
 
 const FEED_PARAMS = [
-    'isNsfw', 'isAnimated', 'orientation', 'width', 'height', 'byteSize',
+    'isNsfw', 'isAnimated', 'orientation', 'width', 'height', 'byteSize', 'screen', 'maxCrop',
     'includedTags', 'excludedTags', 'includedArtists', 'excludedArtists', 'color', 'colorTolerance',
 ];
 

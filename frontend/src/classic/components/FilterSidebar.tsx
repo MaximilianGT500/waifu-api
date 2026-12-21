@@ -1,3 +1,4 @@
+import ScreenFilter from '../../components/ScreenFilter';
 import { useState, useId } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import SearchableSelect, { Option } from './SearchableSelect';
@@ -284,6 +285,7 @@ const FilterSidebar = ({ searchParams, setSearchParams, showFilters, setShowFilt
                         onRemove={() => updateFilter('isAnimated', null)}
                         isMulti={false}
                     />
+                    <ScreenFilter params={searchParams} update={setSearchParams} />
                     <fieldset>
                         <legend className="field-label">Dimensions in pixels</legend>
                         <div className="grid grid-cols-2 gap-2">
