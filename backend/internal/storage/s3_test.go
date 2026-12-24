@@ -1,7 +1,6 @@
 package storage
 
 import (
-	"context"
 	"crypto/ecdsa"
 	"crypto/elliptic"
 	"crypto/rand"
@@ -39,7 +38,7 @@ func TestNewWithCustomCABundle(t *testing.T) {
 	}
 	t.Setenv("AWS_CA_BUNDLE", bundle)
 
-	s, err := New(context.Background(), Options{
+	s, err := New(Options{
 		AccessKey: "key", SecretKey: "secret", ServiceURL: "https://s3.example.com", Region: "auto",
 		Bucket: "bucket", ForcePathStyle: true, VerifySSL: true, CDNBaseURL: "https://cdn.example.com/",
 	})
@@ -52,7 +51,7 @@ func TestNewWithCustomCABundle(t *testing.T) {
 }
 
 func TestNewRejectsIncompleteConfig(t *testing.T) {
-	if _, err := New(context.Background(), Options{AccessKey: "k"}); err == nil {
+	if _, err := New(Options{AccessKey: "k"}); err == nil {
 		t.Fatal("expected an error for incomplete configuration")
 	}
 }

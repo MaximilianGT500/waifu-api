@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { isAxiosError } from 'axios';
+import { isApiError } from '../services/http';
 import api from '../services/api';
 import { User } from '../types';
 
@@ -12,7 +12,7 @@ export const useUser = (enabled: boolean) => {
     },
     enabled,
     retry: (failureCount, error) => {
-      const status = isAxiosError(error) ? error.response?.status : undefined;
+      const status = isApiError(error) ? error.response?.status : undefined;
       if (status !== undefined && status < 500) return false;
       return failureCount < 2;
     },

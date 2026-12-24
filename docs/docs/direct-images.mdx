@@ -1,0 +1,49 @@
+---
+sidebar_position: 3
+sidebar_label: Direct Images
+title: Direct Images
+---
+
+import CodeBlock from '@theme/CodeBlock';
+import useDocusaurusContext from '@docusaurus/useDocusaurusContext';
+
+export const useApiBaseUrl = () => {
+  const { siteConfig } = useDocusaurusContext();
+  return siteConfig.customFields.apiBaseUrl;
+};
+
+export const Example = ({ language, code }) => {
+  const baseUrl = useApiBaseUrl();
+  return <CodeBlock language={language}>{code.replaceAll('{api}', baseUrl)}</CodeBlock>;
+};
+
+# Direct Images
+
+`GET /images/random` answers with a redirect (`302`) to a random image file instead of JSON. Use it wherever a plain image address is expected: an `<img>` tag, a stylesheet, a wallpaper tool or a shell script.
+
+<Example language="html" code={`<img src="{api}/images/random" alt="Random waifu">`} />
+
+<Example language="bash" code={`curl -L "{api}/images/random?IncludedTags=waifu&Orientation=Portrait" -o waifu`} />
+
+## Parameters
+
+All filters of [`GET /images`](./getting-started.mdx) work here as well. Two parameters are specific to this endpoint:
+
+| Parameter | Values | Description |
+|-----------|--------|-------------|
+| `size` | `Original` (default), `Preview`, `Card` | Smaller versions are available when the server has image resizing enabled; otherwise the original is returned. |
+| `cdn` | name of a configured CDN endpoint | Redirects to that endpoint instead of the main CDN. |
+
+## Response
+
+| Status | Meaning |
+|--------|---------|
+| `302` | `Location` is the image file, `X-Image-Id` its number and `Link` its page on the website. |
+| `400` | A parameter is invalid. |
+| `404` | No image matches the filters. |
+
+The redirect is sent with `Cache-Control: no-store`, so every request draws again. Services that keep their own copy of an address, such as the image proxies of GitHub and Discord, still show the first picture they received. Adding an unused parameter gives them a new address:
+
+<Example language="text" code={`{api}/images/random?IncludedTags=waifu&v=2`} />
+
+To know which image you got, or to credit the artist, read `X-Image-Id` and request `/images/{id}`, or use the JSON endpoint in the first place.

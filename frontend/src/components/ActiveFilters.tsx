@@ -132,7 +132,7 @@ const ActiveFilters = ({ searchParams, setSearchParams, totalCount, isLoading = 
     }
 
     const showCount = totalCount !== undefined && !isLoading;
-    if (chips.length === 0 && !showCount) return null;
+    if (chips.length === 0 && !showCount && !isLoading) return null;
 
     const apply = (change: (prev: URLSearchParams) => void) => setSearchParams((prev) => {
         change(prev);
@@ -144,9 +144,9 @@ const ActiveFilters = ({ searchParams, setSearchParams, totalCount, isLoading = 
 
     return (
         <div className="mb-5 flex min-h-8 flex-wrap items-center gap-2" aria-label="Active filters" role="region">
-            {showCount && (
-                <p className="mr-1 text-sm font-bold text-muted-foreground tabular" aria-live="polite">
-                    {totalCount.toLocaleString()} {totalCount === 1 ? 'image' : 'images'}
+            {(showCount || isLoading) && (
+                <p className="mr-1 min-w-20 text-sm font-bold text-muted-foreground tabular" aria-live="polite">
+                    {showCount ? `${totalCount.toLocaleString()} ${totalCount === 1 ? 'image' : 'images'}` : '\u00a0'}
                 </p>
             )}
             {chips.map((chip) => (

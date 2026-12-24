@@ -3,16 +3,17 @@ package storage
 import (
 	"context"
 	"crypto/tls"
+	"crypto/x509"
 	"errors"
 	"fmt"
 	"io"
 	"net/http"
+	"os"
 	"strings"
 	"time"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
 	awshttp "github.com/aws/aws-sdk-go-v2/aws/transport/http"
-	"github.com/aws/aws-sdk-go-v2/config"
 	"github.com/aws/aws-sdk-go-v2/credentials"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
 	"github.com/aws/aws-sdk-go-v2/service/s3/types"
@@ -36,9 +37,13 @@ type Options struct {
 	CDNBaseURL     string
 }
 
-func New(ctx context.Context, o Options) (*S3, error) {
+func New(o Options) (*S3, error) {
 	if o.AccessKey == "" || o.SecretKey == "" || o.ServiceURL == "" || o.Bucket == "" {
 		return nil, fmt.Errorf("s3 configuration incomplete")
+	}
+	roots, err := customRoots(os.Getenv("AWS_CA_BUNDLE"))
+	if err != nil {
+		return nil, err
 	}
 
 	httpClient := awshttp.NewBuildableClient().
@@ -55,6 +60,7 @@ func New(ctx context.Context, o Options) (*S3, error) {
 				tr.TLSClientConfig = &tls.Config{}
 			}
 			tr.TLSClientConfig.MinVersion = tls.VersionTLS12
+			tr.TLSClientConfig.RootCAs = roots
 			tr.TLSClientConfig.InsecureSkipVerify = !o.VerifySSL //nolint:gosec
 		})
 
@@ -63,16 +69,13 @@ func New(ctx context.Context, o Options) (*S3, error) {
 		region = "auto"
 	}
 
-	cfg, err := config.LoadDefaultConfig(ctx,
-		config.WithRegion(region),
-		config.WithCredentialsProvider(credentials.NewStaticCredentialsProvider(o.AccessKey, o.SecretKey, "")),
-		config.WithHTTPClient(httpClient),
-	)
-	if err != nil {
-		return nil, err
-	}
-
-	client := s3.NewFromConfig(cfg, func(opts *s3.Options) {
+	client := s3.NewFromConfig(aws.Config{
+		Region:                     region,
+		Credentials:                aws.NewCredentialsCache(credentials.NewStaticCredentialsProvider(o.AccessKey, o.SecretKey, "")),
+		HTTPClient:                 httpClient,
+		RequestChecksumCalculation: aws.RequestChecksumCalculationWhenSupported,
+		ResponseChecksumValidation: aws.ResponseChecksumValidationWhenSupported,
+	}, func(opts *s3.Options) {
 		opts.BaseEndpoint = aws.String(strings.TrimRight(o.ServiceURL, "/"))
 		opts.UsePathStyle = o.ForcePathStyle
 	})
@@ -83,6 +86,24 @@ func New(ctx context.Context, o Options) (*S3, error) {
 		CDNBaseURL: strings.TrimRight(o.CDNBaseURL, "/"),
 		ServiceURL: strings.TrimRight(o.ServiceURL, "/"),
 	}, nil
+}
+
+func customRoots(bundle string) (*x509.CertPool, error) {
+	if bundle == "" {
+		return nil, nil
+	}
+	pem, err := os.ReadFile(bundle)
+	if err != nil {
+		return nil, fmt.Errorf("AWS_CA_BUNDLE: %w", err)
+	}
+	roots, err := x509.SystemCertPool()
+	if err != nil {
+		roots = x509.NewCertPool()
+	}
+	if !roots.AppendCertsFromPEM(pem) {
+		return nil, fmt.Errorf("AWS_CA_BUNDLE: %s contains no certificate", bundle)
+	}
+	return roots, nil
 }
 
 func (s *S3) Upload(ctx context.Context, key string, r io.Reader, size int64, contentType string) error {

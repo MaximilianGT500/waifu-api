@@ -3,7 +3,7 @@
   "info": {
     "title": "Waifu API",
     "description": "The API for your Waifu content. Access thousands of categorized anime illustrations via our robust REST API or browse freely.",
-    "version": "9.5.0",
+    "version": "10.0.0",
     "contact": {
       "email": "support@lunoxia.de"
     }
@@ -613,6 +613,205 @@
             "content": {
               "application/json": {
                 "schema": { "$ref": "#/components/schemas/PaginatedImageDto" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/images/random": {
+      "get": {
+        "tags": [
+          "Images"
+        ],
+        "summary": "Redirect to a random image",
+        "description": "Answers with a redirect to the file of a random image that matches the filters of GET /images. Use the address wherever an image address is expected. Every request draws again.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IsNsfw"
+          },
+          {
+            "$ref": "#/components/parameters/IsAnimated"
+          },
+          {
+            "$ref": "#/components/parameters/Orientation"
+          },
+          {
+            "$ref": "#/components/parameters/Screen"
+          },
+          {
+            "$ref": "#/components/parameters/MaxCrop"
+          },
+          {
+            "name": "includedTags",
+            "in": "query",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          {
+            "name": "excludedTags",
+            "in": "query",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          {
+            "name": "includedArtists",
+            "in": "query",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          {
+            "name": "excludedArtists",
+            "in": "query",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          {
+            "name": "includedIds",
+            "in": "query",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "format": "int64"
+              }
+            }
+          },
+          {
+            "name": "excludedIds",
+            "in": "query",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "format": "int64"
+              }
+            }
+          },
+          {
+            "name": "width",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "height",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "byteSize",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "uploaderId",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "Moderators only"
+          },
+          {
+            "$ref": "#/components/parameters/Color"
+          },
+          {
+            "$ref": "#/components/parameters/ColorTolerance"
+          },
+          {
+            "$ref": "#/components/parameters/UploadedAfter"
+          },
+          {
+            "$ref": "#/components/parameters/UploadedBefore"
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "Original",
+                "Preview",
+                "Card"
+              ],
+              "default": "Original"
+            },
+            "description": "Preview and Card are smaller versions. Without image resizing on the server the original is returned."
+          },
+          {
+            "name": "cdn",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Name of a configured CDN endpoint, the part after url_ in image responses. Default: the main CDN."
+          }
+        ],
+        "responses": {
+          "302": {
+            "description": "Redirects to the image file.",
+            "headers": {
+              "Location": {
+                "description": "Address of the image file.",
+                "schema": {
+                  "type": "string",
+                  "format": "uri"
+                }
+              },
+              "X-Image-Id": {
+                "description": "Number of the image.",
+                "schema": {
+                  "type": "integer",
+                  "format": "int64"
+                }
+              },
+              "Link": {
+                "description": "Page of the image on the website.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A parameter is invalid.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No image matches the filters.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
               }
             }
           }
@@ -1497,6 +1696,38 @@
           },
           "400": { "description": "An enabled banner needs a message. / Invalid banner variant." },
           "403": { "description": "Insufficient role." }
+        }
+      }
+    },
+    "/version": {
+      "get": {
+        "tags": [
+          "Stats"
+        ],
+        "summary": "Version of the running API",
+        "responses": {
+          "200": {
+            "description": "Returns the version.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "version": {
+                      "type": "string",
+                      "example": "10.0.0"
+                    },
+                    "commit": {
+                      "type": "string"
+                    },
+                    "builtAt": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
         }
       }
     },

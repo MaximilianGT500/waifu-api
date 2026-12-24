@@ -17,25 +17,24 @@ function getApiMajorVersion(): string {
   }
 }
 
-const appName = process.env.APP_NAME!;
-const appTagline = process.env.APP_TAGLINE!;
-const frontendUrl = process.env.FRONTEND_URL!;
-const githubUrl = process.env.GITHUB_URL!;
+const env = (key: string, fallback: string) => process.env[key] || fallback;
+
+const appName = env("APP_NAME", "Waifu API");
+const appTagline = env("APP_TAGLINE", "The API for your Waifu content.");
+const frontendUrl = env("FRONTEND_URL", "http://localhost:8001").replace(/\/$/, "");
+const githubUrl = env("GITHUB_URL", "https://github.com/MaximilianGT500/waifu-api");
 
 const config: Config = {
   title: appName,
   tagline: appTagline,
   favicon: "img/favicon.png?v=20261024-logo-v2",
 
-  url: process.env.DOCS_URL!,
-  baseUrl: process.env.DOCS_BASE_URL!,
-
-  organizationName: process.env.DOCS_ORG_NAME!,
-  projectName: process.env.DOCS_PROJECT_NAME!,
+  url: env("DOCS_URL", "http://localhost:8002"),
+  baseUrl: "/",
 
   customFields: {
     apiVersion: getApiMajorVersion(),
-    apiBaseUrl: process.env.API_BASE_URL!,
+    apiBaseUrl: env("API_BASE_URL", "http://localhost:8000"),
     appName,
     frontendUrl,
     githubUrl,
@@ -166,6 +165,11 @@ const config: Config = {
           label: "API Reference",
         },
         {
+          to: "/docs/changelog",
+          position: "left",
+          label: "Changelog",
+        },
+        {
           href: frontendUrl,
           label: "Website",
           position: "right",
@@ -187,6 +191,7 @@ const config: Config = {
             { label: "Introduction", to: "/docs/intro" },
             { label: "Getting Started", to: "/docs/getting-started" },
             { label: "API Reference", to: "/docs/category/api" },
+            { label: "Changelog", to: "/docs/changelog" },
           ],
         },
         {

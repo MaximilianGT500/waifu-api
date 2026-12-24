@@ -31,6 +31,7 @@ import ThemeHint from '../ThemeHint';
 import CdnMenuOptions from '../CdnMenuOptions';
 import { WELCOME_EVENT, shouldWelcome, takeDesignHint } from '../../utils/welcome';
 import { CDN_OPTIONS } from '../../utils/cdn';
+import VersionLink from '../VersionLink';
 
 const CommandPalette = lazy(() => import('../CommandPalette'));
 const ShortcutsDialog = lazy(() => import('../ShortcutsDialog'));
@@ -184,7 +185,6 @@ const Layout = () => {
     const appTitle = getEnv('VITE_APP_TITLE') || 'Waifu API';
     const contactEmail = getEnv('VITE_CONTACT_EMAIL');
     const discordServerUrl = getEnv('VITE_DISCORD_SERVER_URL');
-    const appVersion = getEnv('VITE_APP_VERSION');
     const showContact = !!contactEmail || !!safeExternalUrl(discordServerUrl);
 
     const tabs: NavEntry[] = [
@@ -464,7 +464,7 @@ const Layout = () => {
                             <p className="nav-group" aria-hidden="true">About</p>
                             {footerLinks.map((link) => renderFooterLink(link, 'nav-item', closeDrawer))}
                         </nav>
-                        {appVersion && <p className="px-6 py-4 text-xs text-muted-foreground tabular">Version {appVersion}</p>}
+                        <p className="px-6 py-4 text-xs text-muted-foreground tabular"><VersionLink /></p>
                     </div>
                 </div>
             )}
@@ -495,7 +495,7 @@ const Layout = () => {
                     </div>
                     <footer className="flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-dashed border-border px-5 py-5 text-[0.8125rem] text-muted-foreground sm:px-7 lg:px-10">
                         {footerLinks.map((link) => renderFooterLink(link, 'font-bold transition-colors hover:text-foreground'))}
-                        {appVersion && <span className="ml-auto tabular">Version {appVersion}</span>}
+                        <span className="ml-auto tabular"><VersionLink /></span>
                     </footer>
                 </main>
             </div>

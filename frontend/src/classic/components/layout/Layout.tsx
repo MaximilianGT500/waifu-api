@@ -27,6 +27,7 @@ import SafeExternalLink from '../ExternalLink';
 import ErrorBoundary from '../ErrorBoundary';
 import PageLoader from '../PageLoader';
 import { safeExternalUrl } from '../../../utils/safeUrl';
+import VersionLink from '../../../components/VersionLink';
 
 interface NavEntry {
     key: string;
@@ -182,7 +183,7 @@ const Layout = () => {
     const appTitle = getEnv('VITE_APP_TITLE') || 'Waifu API';
     const contactEmail = getEnv('VITE_CONTACT_EMAIL');
     const discordServerUrl = getEnv('VITE_DISCORD_SERVER_URL');
-    const appVersion = getEnv('VITE_APP_VERSION');
+    const appVersion = getEnv('VITE_APP_VERSION') || APP_VERSION;
     const showContact = !!contactEmail || !!safeExternalUrl(discordServerUrl);
 
     const externalEntries: NavEntry[] = [
@@ -262,17 +263,15 @@ const Layout = () => {
                     </nav>
 
                     <div className={`flex shrink-0 items-center gap-2 border-t border-border px-3 py-3 ${isSidebarCollapsed ? 'flex-col' : ''}`}>
-                        {appVersion && (
-                            <p className={`select-none text-xs text-muted-foreground tabular ${isSidebarCollapsed ? 'text-center' : 'flex-1 pl-3'}`}>
-                                {isSidebarCollapsed ? `v${appVersion}` : `Version ${appVersion}`}
-                            </p>
-                        )}
+                        <p className={`select-none text-xs text-muted-foreground tabular ${isSidebarCollapsed ? 'text-center' : 'flex-1 pl-3'}`}>
+                            <VersionLink label={isSidebarCollapsed ? `v${appVersion}` : undefined} />
+                        </p>
                         <button
                             type="button"
                             aria-label={isSidebarCollapsed ? 'Expand navigation menu' : 'Collapse navigation menu'}
                             aria-expanded={!isSidebarCollapsed}
                             onClick={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
-                            className={`grid size-9 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground ${appVersion || isSidebarCollapsed ? '' : 'ml-auto'}`}
+                            className="grid size-9 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
                         >
                             {isSidebarCollapsed ? <PanelLeftOpen size={18} aria-hidden="true" /> : <PanelLeftClose size={18} aria-hidden="true" />}
                         </button>
@@ -299,7 +298,7 @@ const Layout = () => {
                             <nav aria-label="Main navigation" className="flex-1 overflow-y-auto overscroll-contain px-3 py-3">
                                 <NavList groups={navGroups} collapsed={false} pathname={location.pathname} onNavigate={closeDrawer} />
                             </nav>
-                            {appVersion && <p className="border-t border-border px-6 py-3 text-xs text-muted-foreground tabular">Version {appVersion}</p>}
+                            <p className="border-t border-border px-6 py-3 text-xs text-muted-foreground tabular"><VersionLink /></p>
                         </div>
                     </div>
                 )}

@@ -11,15 +11,19 @@ import SearchableSelect, { Option } from '../components/SearchableSelect';
 import ExternalLink from '../components/ExternalLink';
 import NsfwWarning from '../components/NsfwWarning';
 import ThumbGrid from '../components/ThumbGrid';
+import CodeTabs from '../components/CodeTabs';
+import DirectImagePreview from '../components/DirectImagePreview';
+import { CDN_OPTIONS } from '../utils/cdn';
 import { getEnv } from '../utils/env';
 import { copyText } from '../utils/clipboard';
 import { safeExternalUrl } from '../utils/safeUrl';
 import { readLocal, writeLocal } from '../utils/storage';
 import { COLOR_SWATCHES, colorName } from '../utils/imageFilters';
-import { apiUrl, snippet, SNIPPET_LANGUAGES, SnippetLanguage } from '../utils/apiSnippets';
+import { apiUrl, directImageUrl, DirectSize, imageSnippet, ImageSnippet, IMAGE_SNIPPETS, snippet, SNIPPET_LANGUAGES, SnippetLanguage } from '../utils/apiSnippets';
 import { DIMENSION_PATTERN, JsonToken, requestParams, tokenizeJson } from '../utils/playground';
 import { isBot } from '../utils/bot';
 
+type Answer = 'json' | 'image';
 type ChipState = 'off' | 'include' | 'exclude';
 
 interface PlaygroundResponse {
@@ -36,6 +40,13 @@ interface PlaygroundResponse {
 }
 
 const DEFAULTS = 'pageSize=5';
+const SIZES: { id: DirectSize; label: string }[] = [
+    { id: 'Original', label: 'Original' },
+    { id: 'Preview', label: 'Medium' },
+    { id: 'Card', label: 'Small' },
+];
+const NAMED_CDNS = CDN_OPTIONS.filter((option) => option.name);
+const RESIZING = getEnv('VITE_IMG_TRANSFORM_ENABLED') === 'true';
 const PREVIEW_LIMIT = 12;
 const JSON_LINE_LIMIT = 80;
 
@@ -244,6 +255,7 @@ const statusTone = (status: number) => (status >= 200 && status < 300 ? 'bg-succ
 const Playground = () => {
     const [searchParams, setSearchParams] = useSearchParams();
     const [language, setLanguageState] = useState<SnippetLanguage>(readLanguage);
+    const [imageLanguage, setImageLanguage] = useState<ImageSnippet>('html');
     const [withKey, setWithKey] = useState(false);
     const [response, setResponse] = useState<PlaygroundResponse | null>(null);
     const [failure, setFailure] = useState<string | null>(null);
@@ -254,9 +266,14 @@ const Playground = () => {
 
     const search = searchParams.toString() ? searchParams : new URLSearchParams(DEFAULTS);
     const params = requestParams(search);
-    const url = apiUrl('/images', new URLSearchParams(params));
-    const code = snippet(language, url, withKey);
-    const languageLabel = SNIPPET_LANGUAGES.find((l) => l.id === language)?.label ?? 'Code';
+    const answer: Answer = search.get('answer') === 'image' ? 'image' : 'json';
+    const direct = answer === 'image';
+    const size = SIZES.find((option) => option.id === search.get('size'))?.id ?? 'Original';
+    const cdn = NAMED_CDNS.find((option) => option.name === search.get('cdn'))?.name ?? '';
+    const url = direct ? directImageUrl(params, size, cdn) : apiUrl('/images', new URLSearchParams(params));
+    const shownParams = [...new URL(url, window.location.origin).searchParams];
+    const code = direct ? imageSnippet(imageLanguage, url) : snippet(language, url, withKey);
+    const codeLabel = (direct ? IMAGE_SNIPPETS.find((l) => l.id === imageLanguage) : SNIPPET_LANGUAGES.find((l) => l.id === language))?.label ?? 'Code';
 
     const setLanguage = (next: SnippetLanguage) => {
         setLanguageState(next);
@@ -317,14 +334,16 @@ const Playground = () => {
         }
     };
 
-    const sendOnce = useEffectEvent(() => { void send(); });
+    const sendOnce = useEffectEvent(() => {
+        if (!response && !sending) void send();
+    });
     useEffect(() => {
-        sendOnce();
-    }, []);
+        if (!direct) sendOnce();
+    }, [direct]);
 
     useHotkeys({
         'mod+Enter': () => {
-            if (!sending) void send();
+            if (!sending && !direct) void send();
         },
     });
 
@@ -384,16 +403,36 @@ const Playground = () => {
             <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,24rem)_minmax(0,1fr)] xl:gap-8">
                 <form
                     aria-label="Request builder"
-                    onSubmit={(e) => { e.preventDefault(); void send(); }}
+                    onSubmit={(e) => { e.preventDefault(); if (!direct) void send(); }}
                     className="sleeve space-y-5 p-4 sm:p-5 lg:sticky lg:top-6 lg:max-h-[calc(100dvh-3rem)] lg:overflow-y-auto lg:overscroll-contain"
                 >
+                    <Section title="Answer" hint={direct ? 'An address that shows a random matching image. Use it directly in a page or a tool.' : 'A list of matching images with all of their details.'}>
+                        <Segmented
+                            label="Format"
+                            value={answer}
+                            options={[{ id: 'json', label: 'JSON' }, { id: 'image', label: 'Image' }]}
+                            onChange={(v) => setSingle('answer', v === 'json' ? null : v)}
+                        />
+                        {direct && RESIZING && (
+                            <Segmented label="Image size" value={size} options={SIZES} onChange={(v) => setSingle('size', v === 'Original' ? null : v)} />
+                        )}
+                        {direct && NAMED_CDNS.length > 0 && (
+                            <Segmented
+                                label="Image server"
+                                value={cdn}
+                                options={[{ id: '', label: CDN_OPTIONS[0].label }, ...NAMED_CDNS.map((option) => ({ id: option.name ?? '', label: option.label }))]}
+                                onChange={(v) => setSingle('cdn', v || null)}
+                            />
+                        )}
+                    </Section>
+
                     <Section title="Start from an example">
                         <div className="flex flex-wrap gap-1.5">
                             {PRESETS.map((preset) => (
                                 <button
                                     key={preset.label}
                                     type="button"
-                                    onClick={() => setSearchParams(new URLSearchParams(preset.search), { replace: true })}
+                                    onClick={() => setSearchParams(new URLSearchParams(direct ? `${preset.search}&answer=image` : preset.search), { replace: true })}
                                     className="inline-flex items-center gap-1 rounded-full bg-card px-2.5 py-1 text-xs font-bold shadow-card transition-colors hover:bg-secondary dark:ring-1 dark:ring-white/8"
                                 >
                                     <Sparkles size={12} className="text-brand-ink" aria-hidden="true" /> {preset.label}
@@ -516,7 +555,7 @@ const Playground = () => {
                         )}
                     </Section>
 
-                    <Section title="Results">
+                    {!direct && <Section title="Results">
                         <Segmented
                             label="Order"
                             value={(search.get('orderBy') as ImageOrderBy) || ImageOrderBy.Random}
@@ -546,7 +585,7 @@ const Playground = () => {
                                 />
                             </div>
                         </div>
-                    </Section>
+                    </Section>}
                 </form>
 
                 <div className="min-w-0 space-y-6">
@@ -557,7 +596,7 @@ const Playground = () => {
                             <code className="min-w-0 flex-1 break-all font-mono text-[0.8125rem] leading-6">
                                 <span className="text-muted-foreground">{parsedUrl.origin}</span>
                                 <span className="text-foreground">{parsedUrl.path}</span>
-                                {params.map(([key, value], i) => (
+                                {shownParams.map(([key, value], i) => (
                                     <span key={`${key}-${i}`}>
                                         <span className="text-muted-foreground">{i === 0 ? '?' : '&'}</span>
                                         <span className="text-foreground">{key}</span>
@@ -570,33 +609,11 @@ const Playground = () => {
                         </div>
 
                         <div className="flex flex-wrap items-center justify-between gap-3 px-4 pt-3 sm:px-5">
-                            <div role="tablist" aria-label="Code language" className="inline-flex rounded-full bg-secondary p-1">
-                                {SNIPPET_LANGUAGES.map((lang) => (
-                                    <button
-                                        key={lang.id}
-                                        type="button"
-                                        role="tab"
-                                        id={`pg-tab-${lang.id}`}
-                                        aria-selected={language === lang.id}
-                                        aria-controls="pg-code"
-                                        tabIndex={language === lang.id ? 0 : -1}
-                                        onClick={() => setLanguage(lang.id)}
-                                        onKeyDown={(e) => {
-                                            if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
-                                            e.preventDefault();
-                                            const index = SNIPPET_LANGUAGES.findIndex((l) => l.id === language);
-                                            const next = SNIPPET_LANGUAGES[(index + (e.key === 'ArrowRight' ? 1 : SNIPPET_LANGUAGES.length - 1)) % SNIPPET_LANGUAGES.length];
-                                            setLanguage(next.id);
-                                            document.getElementById(`pg-tab-${next.id}`)?.focus();
-                                        }}
-                                        className={`rounded-full px-3 py-1 text-[0.8125rem] font-bold transition-colors ${language === lang.id ? 'bg-card text-foreground shadow-card' : 'text-muted-foreground hover:text-foreground'}`}
-                                    >
-                                        {lang.label}
-                                    </button>
-                                ))}
-                            </div>
+                            {direct
+                                ? <CodeTabs label="Code format" panelId="pg-code" value={imageLanguage} options={IMAGE_SNIPPETS} onChange={setImageLanguage} />
+                                : <CodeTabs label="Code language" panelId="pg-code" value={language} options={SNIPPET_LANGUAGES} onChange={setLanguage} />}
                             <div className="flex items-center gap-1">
-                                {language !== 'url' && (
+                                {!direct && language !== 'url' && (
                                     <button
                                         type="button"
                                         onClick={() => setWithKey(!withKey)}
@@ -607,14 +624,14 @@ const Playground = () => {
                                         <KeyRound size={14} aria-hidden="true" /> API key header
                                     </button>
                                 )}
-                                <CopyButton text={code} label={language === 'url' ? 'request URL' : `${languageLabel} code`} />
+                                <CopyButton text={code} label={code === url ? 'request URL' : `${codeLabel} code`} />
                             </div>
                         </div>
-                        <pre id="pg-code" role="tabpanel" aria-labelledby={`pg-tab-${language}`} tabIndex={0} className="m-4 whitespace-pre-wrap break-all rounded-[var(--radius-control)] bg-sleeve px-4 py-3.5 font-mono text-[0.8125rem] leading-6 text-foreground sm:mx-5">
+                        <pre id="pg-code" role="tabpanel" aria-label={`${codeLabel} code`} tabIndex={0} className="m-4 whitespace-pre-wrap break-all rounded-[var(--radius-control)] bg-sleeve px-4 py-3.5 font-mono text-[0.8125rem] leading-6 text-foreground sm:mx-5">
                             <code>{code}</code>
                         </pre>
 
-                        <div className="flex flex-wrap items-center gap-3 border-t border-dashed border-border px-4 py-3.5 sm:px-5">
+                        {!direct && <div className="flex flex-wrap items-center gap-3 border-t border-dashed border-border px-4 py-3.5 sm:px-5">
                             <button type="button" onClick={() => void send()} disabled={sending} className="btn btn-accent">
                                 {sending ? <Loader2 size={16} className="animate-spin" aria-hidden="true" /> : <Send size={16} aria-hidden="true" />}
                                 Send request
@@ -623,10 +640,10 @@ const Playground = () => {
                                 <span className="hidden sm:inline"><kbd className="font-sans font-bold">{modLabel}</kbd> + <kbd className="font-sans font-bold">Enter</kbd> sends it too. </span>
                                 Requests go out without your login.
                             </span>
-                        </div>
+                        </div>}
                     </section>
 
-                    <section aria-labelledby="pg-response" aria-busy={sending} className="panel overflow-hidden">
+                    {direct ? <DirectImagePreview key={url} url={url} /> : <section aria-labelledby="pg-response" aria-busy={sending} className="panel overflow-hidden">
                         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-dashed border-border px-4 py-3 sm:px-5">
                             <h2 id="pg-response" className="font-black">Response</h2>
                             {response && (
@@ -678,7 +695,7 @@ const Playground = () => {
                                 <JsonView key={response.text.length + response.url} text={response.text} />
                             </>
                         )}
-                    </section>
+                    </section>}
                 </div>
             </div>
 

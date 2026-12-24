@@ -50,10 +50,10 @@ type Server struct {
 	imageLists  *publicCache[*imageList]
 	usageCounts *publicCache[*usageSnapshot]
 	rankedLists *publicCache[*rankedIDs]
-	colorIndex  *publicCache[*colorSnapshot]
+	imageIndex  *publicCache[*imageIndex]
 	facets      *publicCache[*facetResult]
-	similar     *publicCache[*rankedIDs]
 	favCounts   *favoriteCounts
+	rendered    *renderedImages
 
 	bgCancel context.CancelFunc
 	bgWG     sync.WaitGroup
@@ -103,10 +103,10 @@ func New(cfg *config.Config, pool *db.Pool, store ObjectStore, discord DiscordAu
 	s.imageLists = newPublicCache[*imageList](ttl, scopeContent, &s.versions, imageListMaxEntries, imageListMaxIDs)
 	s.usageCounts = newPublicCache[*usageSnapshot](ttl, scopeContent, &s.versions, 4, 0)
 	s.rankedLists = newPublicCache[*rankedIDs](ttl, scopeContent, &s.versions, 64, 4_000_000)
-	s.colorIndex = newPublicCache[*colorSnapshot](ttl, scopeContent, &s.versions, 1, 0)
+	s.imageIndex = newPublicCache[*imageIndex](ttl, scopeContent, &s.versions, 1, 0)
 	s.facets = newPublicCache[*facetResult](ttl, scopeContent, &s.versions, 256, 0)
-	s.similar = newPublicCache[*rankedIDs](ttl, scopeContent, &s.versions, 2048, 0)
 	s.favCounts = newFavoriteCounts(ttl, &s.versions, favoriteCountsMaxItems)
+	s.rendered = newRenderedImages(s.renderedMaxAge, &s.versions, renderedImagesMaxItems)
 	return s
 }
 
@@ -130,6 +130,7 @@ func (s *Server) Handle(pattern string, h http.Handler) {
 func (s *Server) RegisterAll() {
 	s.RegisterAuthRoutes()
 	s.RegisterHealthRoutes()
+	s.RegisterVersionRoutes()
 	s.RegisterOpenAPIRoutes()
 	s.RegisterImageRoutes()
 	s.RegisterDiscoveryRoutes()
@@ -165,9 +166,14 @@ func (s *Server) Handler() http.Handler {
 
 var jsonBuffers = sync.Pool{New: func() any { return new(bytes.Buffer) }}
 
-func encodeJSON(v any) *bytes.Buffer {
+func borrowBuffer() *bytes.Buffer {
 	buf := jsonBuffers.Get().(*bytes.Buffer)
 	buf.Reset()
+	return buf
+}
+
+func encodeJSON(v any) *bytes.Buffer {
+	buf := borrowBuffer()
 	_ = json.NewEncoder(buf).Encode(v)
 	return buf
 }
@@ -181,11 +187,15 @@ func releaseJSON(buf *bytes.Buffer) {
 func writeJSON(w http.ResponseWriter, status int, v any) {
 	buf := encodeJSON(v)
 	defer releaseJSON(buf)
+	writeJSONBody(w, status, buf.Bytes())
+}
+
+func writeJSONBody(w http.ResponseWriter, status int, body []byte) {
 	h := w.Header()
 	h.Set("Content-Type", "application/json")
-	h.Set("Content-Length", strconv.Itoa(buf.Len()))
+	h.Set("Content-Length", strconv.Itoa(len(body)))
 	w.WriteHeader(status)
-	_, _ = w.Write(buf.Bytes())
+	_, _ = w.Write(body)
 }
 
 var etagTable = crc64.MakeTable(crc64.ECMA)
@@ -205,14 +215,18 @@ func etagMatches(header, etag string) bool {
 }
 
 func writePublicJSON(w http.ResponseWriter, r *http.Request, v any) {
-	if IdentityFromContext(r.Context()) != nil || (r.Method != http.MethodGet && r.Method != http.MethodHead) {
-		writeJSON(w, http.StatusOK, v)
-		return
-	}
 	buf := encodeJSON(v)
 	defer releaseJSON(buf)
+	writePublicBody(w, r, buf.Bytes())
+}
+
+func writePublicBody(w http.ResponseWriter, r *http.Request, body []byte) {
+	if IdentityFromContext(r.Context()) != nil || (r.Method != http.MethodGet && r.Method != http.MethodHead) {
+		writeJSONBody(w, http.StatusOK, body)
+		return
+	}
 	h := w.Header()
-	etag := etagFor(buf.Bytes())
+	etag := etagFor(body)
 	h.Set("ETag", etag)
 	h.Add("Vary", "Authorization")
 	h.Add("Vary", "X-Api-Key")
@@ -223,10 +237,7 @@ func writePublicJSON(w http.ResponseWriter, r *http.Request, v any) {
 		w.WriteHeader(http.StatusNotModified)
 		return
 	}
-	h.Set("Content-Type", "application/json")
-	h.Set("Content-Length", strconv.Itoa(buf.Len()))
-	w.WriteHeader(http.StatusOK)
-	_, _ = w.Write(buf.Bytes())
+	writeJSONBody(w, http.StatusOK, body)
 }
 
 func decodeJSON(r *http.Request, v any) error {

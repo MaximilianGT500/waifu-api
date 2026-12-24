@@ -32,11 +32,15 @@ const imageColumns = `i."Id", i."PerceptualHash", i."Extension", i."DominantColo
 	i."UploaderId", i."UploadedAt", i."IsNsfw", i."IsAnimated", i."Width", i."Height",
 	i."ByteSize", i."ReviewStatus"`
 
-func scanImageRow(row pgx.Row, withAddedAt bool) (imageRow, error) {
-	var r imageRow
-	dest := []any{&r.ID, &r.PerceptualHash, &r.Extension, &r.DominantColor, &r.Source,
+func (r *imageRow) dest() []any {
+	return []any{&r.ID, &r.PerceptualHash, &r.Extension, &r.DominantColor, &r.Source,
 		&r.UploaderID, &r.UploadedAt, &r.IsNsfw, &r.IsAnimated, &r.Width, &r.Height,
 		&r.ByteSize, &r.ReviewStatus}
+}
+
+func scanImageRow(row pgx.Row, withAddedAt bool) (imageRow, error) {
+	var r imageRow
+	dest := r.dest()
 	if withAddedAt {
 		dest = append(dest, &r.AddedAt)
 	}
@@ -91,18 +95,29 @@ type imageChildren struct {
 	likedAt   map[int64]*time.Time
 }
 
-func (s *Server) queueImageChildren(b *pgx.Batch, ids []int64, opts hydrateOptions) *imageChildren {
-	c := &imageChildren{
+func newImageChildren() *imageChildren {
+	return &imageChildren{
 		tags:      map[int64][]tagDto{},
 		artists:   map[int64][]artistDto{},
 		favorites: map[int64]int64{},
 		albums:    map[int64][]imageAlbumRef{},
 		likedAt:   map[int64]*time.Time{},
 	}
+}
+
+func (s *Server) queueImageChildren(b *pgx.Batch, ids []int64, opts hydrateOptions) *imageChildren {
+	c := newImageChildren()
 	if len(ids) == 0 {
 		return c
 	}
+	queueImageContent(b, ids, opts, c)
+	if opts.withUserData {
+		s.queueImageUserData(b, ids, opts.ident, c)
+	}
+	return c
+}
 
+func queueImageContent(b *pgx.Batch, ids []int64, opts hydrateOptions, c *imageChildren) {
 	tagArgs := []any{ids}
 	tagCond := childCondition("tg", opts, &tagArgs)
 	b.Queue(`
@@ -147,11 +162,9 @@ func (s *Server) queueImageChildren(b *pgx.Batch, ids []int64, opts hydrateOptio
 		}
 		return rows.Err()
 	})
+}
 
-	if !opts.withUserData {
-		return c
-	}
-
+func (s *Server) queueImageUserData(b *pgx.Batch, ids []int64, ident *auth.Identity, c *imageChildren) {
 	known, missing, stamp := s.favCounts.lookup(ids)
 	for id, n := range known {
 		c.favorites[id] = n
@@ -179,12 +192,12 @@ func (s *Server) queueImageChildren(b *pgx.Batch, ids []int64, opts hydrateOptio
 		})
 	}
 
-	if opts.ident != nil {
+	if ident != nil {
 		b.Queue(`
 			SELECT ai."ImageId", al."Id", al."Name", al."UserId", al."IsDefault", ai."AddedAt"
 			FROM "AlbumItems" ai JOIN "Albums" al ON al."Id" = ai."AlbumId"
 			WHERE ai."ImageId" = ANY($1) AND al."UserId" = $2
-			ORDER BY ai."ImageId", al."IsDefault" DESC, al."Id"`, ids, opts.ident.UserID).Query(func(rows pgx.Rows) error {
+			ORDER BY ai."ImageId", al."IsDefault" DESC, al."Id"`, ids, ident.UserID).Query(func(rows pgx.Rows) error {
 			for rows.Next() {
 				var imageID int64
 				var ref imageAlbumRef
@@ -200,7 +213,13 @@ func (s *Server) queueImageChildren(b *pgx.Batch, ids []int64, opts hydrateOptio
 			return rows.Err()
 		})
 	}
-	return c
+}
+
+func showUploader(opts hydrateOptions, uploaderID *int64) bool {
+	if isModerator(opts.ident) {
+		return true
+	}
+	return opts.showUploader && opts.ident != nil && uploaderID != nil && *uploaderID == opts.ident.UserID
 }
 
 func (s *Server) imageDtos(rows []imageRow, opts hydrateOptions, c *imageChildren) []imageDto {
@@ -230,8 +249,7 @@ func (s *Server) imageDtos(rows []imageRow, opts hydrateOptions, c *imageChildre
 			Albums:         []imageAlbumRef{},
 			AddedToAlbumAt: row.AddedAt,
 		}
-		if isModerator(opts.ident) ||
-			(opts.showUploader && opts.ident != nil && row.UploaderID != nil && *row.UploaderID == opts.ident.UserID) {
+		if showUploader(opts, row.UploaderID) {
 			dto.UploaderID = row.UploaderID
 		}
 		if last[row.ID] == i {

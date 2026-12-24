@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"flag"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"os"
@@ -14,17 +15,39 @@ import (
 	"time"
 
 	"github.com/waifu-im/waifu-api/backend/internal/auth"
+	"github.com/waifu-im/waifu-api/backend/internal/buildinfo"
 	"github.com/waifu-im/waifu-api/backend/internal/config"
 	"github.com/waifu-im/waifu-api/backend/internal/db"
+	"github.com/waifu-im/waifu-api/backend/internal/migrate"
 	"github.com/waifu-im/waifu-api/backend/internal/redisx"
 	"github.com/waifu-im/waifu-api/backend/internal/server"
 	"github.com/waifu-im/waifu-api/backend/internal/storage"
 )
 
+const databaseWait = time.Minute
+
 func main() {
 	envPath := flag.String("env", "", "path to the .env file (auto-detected when empty)")
 	addr := flag.String("addr", ":8080", "listen address")
+	flag.Usage = usage
 	flag.Parse()
+
+	switch command := flag.Arg(0); command {
+	case "", "serve", "migrate":
+	case "version":
+		printVersion(os.Stdout)
+		return
+	case "healthcheck":
+		if err := healthcheck(*addr); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
+		return
+	default:
+		fmt.Fprintf(os.Stderr, "unknown command %q\n\n", command)
+		usage()
+		os.Exit(2)
+	}
 
 	var level slog.LevelVar
 	level.Set(parseLogLevel(os.Getenv("LOG_LEVEL")))
@@ -37,14 +60,31 @@ func main() {
 		os.Exit(1)
 	}
 	level.Set(parseLogLevel(os.Getenv("LOG_LEVEL")))
+	build := buildinfo.Get()
+	log.Info("waifu-api starting", "version", build.Version, "commit", build.Commit, "go", build.GoVersion)
 	log.Info("configuration loaded", "env", *envPath, "environment", cfg.Environment)
-	cfg.LogSummary(log)
+	migrateOnly := flag.Arg(0) == "migrate"
+	if !migrateOnly {
+		cfg.LogSummary(log)
+	}
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
 	instance := cfg.Cluster.InstanceID
 	log = log.With("instance", instance)
+	if err := db.WaitReady(ctx, cfg.DBURL(), databaseWait, log); err != nil {
+		log.Error("database connection failed", "error", err)
+		os.Exit(1)
+	}
+	if err := prepareSchema(ctx, cfg, migrateOnly, log); err != nil {
+		log.Error("preparing the database schema failed", "error", err)
+		os.Exit(1)
+	}
+	if migrateOnly {
+		return
+	}
+
 	pool, err := db.Connect(ctx, cfg.DBURL(), db.Options{
 		MaxConns:         cfg.DBMaxConns,
 		StatementTimeout: cfg.DBStatementTimeout,
@@ -85,7 +125,7 @@ func main() {
 		log.Info("REDIS_URL not set: rate limits apply per instance")
 	}
 
-	s3Client, err := storage.New(ctx, storage.Options{
+	s3Client, err := storage.New(storage.Options{
 		AccessKey:      cfg.S3.AccessKey,
 		SecretKey:      cfg.S3.SecretKey,
 		ServiceURL:     cfg.S3.ServiceURL,
@@ -162,6 +202,24 @@ func main() {
 	}
 	log.Info("stopped")
 	os.Exit(int(exitCode.Load()))
+}
+
+func prepareSchema(ctx context.Context, cfg *config.Config, force bool, log *slog.Logger) error {
+	if force || cfg.DBAutoMigrate {
+		applied, err := migrate.Up(ctx, cfg.DBURL(), log)
+		if err == nil && applied == 0 {
+			log.Info("database schema is up to date")
+		}
+		return err
+	}
+	pending, err := migrate.Pending(ctx, cfg.DBURL())
+	if err != nil {
+		return err
+	}
+	if len(pending) > 0 {
+		log.Warn("database migrations are pending; run the migrate command", "pending", fmt.Sprint(pending))
+	}
+	return nil
 }
 
 func parseLogLevel(v string) slog.Level {

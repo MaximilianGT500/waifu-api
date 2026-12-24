@@ -12,5 +12,6 @@ postgres_data
 **/build
 **/.docusaurus
 docs/docs/api
+docs/docs/changelog.md
 backend
 frontend

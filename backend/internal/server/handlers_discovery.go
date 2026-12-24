@@ -19,6 +19,7 @@ import (
 func (s *Server) RegisterDiscoveryRoutes() {
 	s.Handle("GET /images/facets", http.HandlerFunc(s.handleImageFacets))
 	s.Handle("GET /images/feed", http.HandlerFunc(s.handleImageFeed))
+	s.Handle("GET /images/random", http.HandlerFunc(s.handleRandomImage))
 	s.Handle("GET /images/{id}/similar", http.HandlerFunc(s.handleSimilarImages))
 }
 
@@ -209,57 +210,57 @@ func (s *Server) handleSimilarImages(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	nsfwCond := "TRUE"
-	switch isNsfw {
-	case "False":
-		nsfwCond = `NOT i."IsNsfw"`
-	case "True":
-		nsfwCond = `i."IsNsfw"`
-	}
-	compute := func(ctx context.Context) (*rankedIDs, int, error) {
-		rows, err := s.db.Query(ctx, `
-			SELECT i."Id" FROM "Images" i
-			WHERE i."Id" <> $1 AND i."ReviewStatus" = 1 AND `+nsfwCond+`
-				AND bit_count(i."PerceptualHash" # $2::bit(64)) <= $3
-			ORDER BY bit_count(i."PerceptualHash" # $2::bit(64)) ASC, i."Id" DESC
-			LIMIT $4`, id, hash, maxDistance, limit)
-		if err != nil {
-			return nil, 0, err
-		}
-		ids, err := collectIDs(rows)
-		return &rankedIDs{ids: ids}, len(ids) + 1, err
-	}
-	var ranked *rankedIDs
-	if reviewStatus == 1 && s.similar.enabled() {
-		ranked, err = s.similar.load(ctx, fmt.Sprintf("%d|%s|%d|%d", id, isNsfw, maxDistance, limit), 0, compute)
-	} else {
-		ranked, _, err = compute(ctx)
-	}
+	index, err := s.loadImageIndex(ctx)
 	if err != nil {
 		InternalError(w, r, s.log, err)
 		return
 	}
-
-	items := []imageDto{}
-	if len(ranked.ids) > 0 {
-		rows, err := s.db.Query(ctx, `SELECT `+imageColumns+` FROM "Images" i WHERE i."Id" = ANY($1) AND i."ReviewStatus" = 1`, ranked.ids)
-		if err != nil {
+	ids := index.similar(id, hashValue(hash), isNsfw, maxDistance, limit)
+	opts := hydrateOptions{ident: ident, withUserData: true}
+	if s.canRender(opts) {
+		if err := s.writeRenderedSelection(w, r, imageSelection{ids: ids, conds: `i."ReviewStatus" = 1`}, opts); err != nil {
 			InternalError(w, r, s.log, err)
-			return
 		}
-		found, err := collectImageRows(rows, false)
-		if err != nil {
-			InternalError(w, r, s.log, err)
-			return
-		}
-		ordered := orderByIDs(ranked.ids, found, func(row imageRow) int64 { return row.ID })
-		items, err = s.hydrateImages(ctx, s.db, ordered, hydrateOptions{ident: ident, withUserData: true})
-		if err != nil {
-			InternalError(w, r, s.log, err)
-			return
-		}
+		return
 	}
-	writePublicJSON(w, r, s.newPaginated(items, 1, max(len(items), 1), int64(len(items)), s.cfg.Image.MaxPageSize, s.cfg.Image.DefaultPageSize))
+
+	rows, err := s.db.Query(ctx, `SELECT `+imageColumns+` FROM "Images" i WHERE i."Id" = ANY($1) AND i."ReviewStatus" = 1`, ids)
+	if err != nil {
+		InternalError(w, r, s.log, err)
+		return
+	}
+	found, err := collectImageRows(rows, false)
+	if err != nil {
+		InternalError(w, r, s.log, err)
+		return
+	}
+	ordered := orderByIDs(ids, found, func(row imageRow) int64 { return row.ID })
+	items, err := s.hydrateImages(ctx, s.db, ordered, opts)
+	if err != nil {
+		InternalError(w, r, s.log, err)
+		return
+	}
+	writePublicJSON(w, r, s.selectionPage(items, len(items)))
+}
+
+func (s *Server) selectionPage(items any, n int) paginated {
+	return s.newPaginated(items, 1, max(n, 1), int64(n), s.cfg.Image.MaxPageSize, s.cfg.Image.DefaultPageSize)
+}
+
+func (s *Server) writeRenderedSelection(w http.ResponseWriter, r *http.Request, sel imageSelection, opts hydrateOptions) error {
+	items := borrowBuffer()
+	defer releaseJSON(items)
+	n, err := s.renderImages(r.Context(), items, sel, opts)
+	if err != nil {
+		return err
+	}
+	body := borrowBuffer()
+	defer releaseJSON(body)
+	if err := appendPage(body, items.Bytes(), s.selectionPage(nil, n)); err != nil {
+		return err
+	}
+	writePublicBody(w, r, body.Bytes())
+	return nil
 }
 
 type atomLink struct {

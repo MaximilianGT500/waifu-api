@@ -31,6 +31,7 @@ type Config struct {
 	DBSSLMode          string
 	DBMaxConns         int
 	DBStatementTimeout time.Duration
+	DBAutoMigrate      bool
 
 	DiscordClientID     string
 	DiscordClientSecret string
@@ -233,6 +234,7 @@ func Load(envPath string) (*Config, error) {
 	c.DBSSLMode = env("POSTGRES_SSLMODE", "disable")
 	c.DBMaxConns = intEnv("POSTGRES_MAX_CONNS", 20)
 	c.DBStatementTimeout = time.Duration(intEnv("POSTGRES_STATEMENT_TIMEOUT_MS", 30000)) * time.Millisecond
+	c.DBAutoMigrate = boolEnv("DATABASE_AUTO_MIGRATE", true)
 
 	c.DiscordClientID = env("DISCORD_CLIENT_ID", "")
 	c.DiscordClientSecret = env("DISCORD_CLIENT_SECRET", "")

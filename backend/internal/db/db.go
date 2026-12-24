@@ -3,10 +3,13 @@ package db
 import (
 	"context"
 	"errors"
+	"log/slog"
 	"strconv"
 	"time"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
+	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -61,6 +64,8 @@ func Connect(ctx context.Context, url string, opts Options) (*Pool, error) {
 		cfg.ConnConfig.RuntimeParams["tcp_keepalives_count"] = "3"
 	}
 
+	cfg.AfterConnect = useUTC
+
 	p, err := pgxpool.NewWithConfig(ctx, cfg)
 	if err != nil {
 		return nil, err
@@ -72,6 +77,46 @@ func Connect(ctx context.Context, url string, opts Options) (*Pool, error) {
 		return nil, err
 	}
 	return &Pool{Pool: p}, nil
+}
+
+func useUTC(_ context.Context, conn *pgx.Conn) error {
+	conn.TypeMap().RegisterType(&pgtype.Type{
+		Name:  "timestamptz",
+		OID:   pgtype.TimestamptzOID,
+		Codec: &pgtype.TimestamptzCodec{ScanLocation: time.UTC},
+	})
+	return nil
+}
+
+func WaitReady(ctx context.Context, url string, timeout time.Duration, log *slog.Logger) error {
+	deadline := time.Now().Add(timeout)
+	for delay := 500 * time.Millisecond; ; delay = min(delay*2, 5*time.Second) {
+		err := ping(ctx, url)
+		if err == nil || ctx.Err() != nil || isPermanent(err) || time.Now().Add(delay).After(deadline) {
+			return err
+		}
+		log.Info("database not reachable yet, retrying", "in", delay.String(), "error", err)
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-time.After(delay):
+		}
+	}
+}
+
+func ping(ctx context.Context, url string) error {
+	pctx, cancel := context.WithTimeout(ctx, 10*time.Second)
+	defer cancel()
+	conn, err := pgx.Connect(pctx, url)
+	if err != nil {
+		return err
+	}
+	defer conn.Close(pctx)
+	return conn.Ping(pctx)
+}
+
+func isPermanent(err error) bool {
+	return hasCode(err, "28P01") || hasCode(err, "28000") || hasCode(err, "3D000")
 }
 
 func IsUniqueViolation(err error) bool {

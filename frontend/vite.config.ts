@@ -5,12 +5,13 @@ import path from 'node:path'
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { constants as zlib, gzipSync } from 'node:zlib'
 
+const { version } = JSON.parse(readFileSync(path.resolve(import.meta.dirname, 'package.json'), 'utf8')) as { version: string }
+
 const CLASSIC_COOKIE = /(?:^|;\s*)waifu_design=classic(?:;|$)/
 
 const VENDOR_REACT = /[\\/]node_modules[\\/](?:react|react-dom|scheduler)[\\/]/
 const VENDOR_ROUTER = /[\\/]node_modules[\\/](?:react-router|cookie|set-cookie-parser)[\\/]/
 const VENDOR_QUERY = /[\\/]node_modules[\\/]@tanstack[\\/]/
-const VENDOR_HTTP = /[\\/]node_modules[\\/]axios[\\/]/
 
 const routeDesign: Connect.NextHandleFunction = (req, _res, next) => {
   const wantsPage = req.method === 'GET' && (req.headers.accept ?? '').includes('text/html')
@@ -91,6 +92,7 @@ export default defineConfig(({ mode }) => {
     plugins: [designSwitch(), react(), tailwindcss(), preloadFonts(), precompress()],
     envDir: '../',
     define: {
+      APP_VERSION: JSON.stringify(version),
       'import.meta.env.VITE_CDN_BASE_URL': JSON.stringify(env.CDN_BASE_URL || ''),
       'import.meta.env.VITE_CDN_ENDPOINTS': JSON.stringify(env.CDN_ENDPOINTS || ''),
     },
@@ -108,7 +110,6 @@ export default defineConfig(({ mode }) => {
               { name: 'react', test: VENDOR_REACT, priority: 40 },
               { name: 'router', test: VENDOR_ROUTER, priority: 30 },
               { name: 'query', test: VENDOR_QUERY, priority: 30 },
-              { name: 'http', test: VENDOR_HTTP, priority: 30 },
             ],
           },
         },

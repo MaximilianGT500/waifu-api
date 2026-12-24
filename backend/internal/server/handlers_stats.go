@@ -5,6 +5,8 @@ import (
 	"net/http"
 	"sync"
 	"time"
+
+	"github.com/jackc/pgx/v5"
 )
 
 func (s *Server) RegisterStatsRoutes() {
@@ -84,127 +86,71 @@ type dayStat struct {
 	Count int64  `json:"count"`
 }
 
-func (s *Server) topUsers(ctx context.Context, orderColumn string, limit int) ([]userStatDto, error) {
-	out := []userStatDto{}
-	rows, err := s.db.Query(ctx, `
+func queueRows[T any](b *pgx.Batch, dst *[]T, scan func(pgx.Rows, *T) error, query string, args ...any) {
+	*dst = []T{}
+	b.Queue(query, args...).Query(func(rows pgx.Rows) error {
+		for rows.Next() {
+			var item T
+			if err := scan(rows, &item); err != nil {
+				return err
+			}
+			*dst = append(*dst, item)
+		}
+		return rows.Err()
+	})
+}
+
+func queueTopUsers(b *pgx.Batch, dst *[]userStatDto, orderColumn string, limit int) {
+	queueRows(b, dst, func(rows pgx.Rows, u *userStatDto) error {
+		return rows.Scan(&u.ID, &u.Name, &u.RequestCount, &u.APIKeyRequestCount, &u.JWTRequestCount)
+	}, `
 		SELECT "Id", COALESCE("Name", ''), "RequestCount", "ApiKeyRequestCount", "JwtRequestCount"
 		FROM "Users" ORDER BY `+orderColumn+` DESC, "Id" ASC LIMIT $1`, limit)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	for rows.Next() {
-		var u userStatDto
-		if err := rows.Scan(&u.ID, &u.Name, &u.RequestCount, &u.APIKeyRequestCount, &u.JWTRequestCount); err != nil {
-			return nil, err
-		}
-		out = append(out, u)
-	}
-	return out, rows.Err()
 }
 
 func (s *Server) handleAdminStats(w http.ResponseWriter, r *http.Request) {
-	ctx := r.Context()
-	fail := func(err error) { InternalError(w, r, s.log, err) }
-	today := time.Now().UTC().Format("2006-01-02")
+	now := time.Now().UTC()
+	today, cutoff := now.Format(time.DateOnly), now.AddDate(-1, 0, 0).Format(time.DateOnly)
 
-	var requestsToday int64
-	if err := s.db.QueryRow(ctx, `SELECT COALESCE((SELECT "RequestCount" FROM "DailyStats" WHERE "Date" = $1::date), 0)`, today).Scan(&requestsToday); err != nil {
-		fail(err)
-		return
-	}
+	var requestsToday, totalRequests, totalAuth, totalAPIKey, totalJWT, totalImages, totalTags, totalArtists int64
+	var history []dayStat
+	var topUsers, topAPIKeyUsers, topJWTUsers []userStatDto
+	var topUploaders []uploaderStatDto
+	var topAlbumUsers []albumUserStatDto
 
-	cutoff := time.Now().UTC().AddDate(-1, 0, 0).Format("2006-01-02")
-	history := []dayStat{}
-	rows, err := s.db.Query(ctx, `
+	b := &pgx.Batch{}
+	b.Queue(`SELECT COALESCE((SELECT "RequestCount" FROM "DailyStats" WHERE "Date" = $1::date), 0)`, today).QueryRow(func(row pgx.Row) error {
+		return row.Scan(&requestsToday)
+	})
+	queueRows(b, &history, func(rows pgx.Rows, d *dayStat) error { return rows.Scan(&d.Date, &d.Count) }, `
 		SELECT to_char("Date",'YYYY-MM-DD'), "RequestCount"
 		FROM "DailyStats" WHERE "Date" >= $1::date ORDER BY "Date" ASC`, cutoff)
-	if err != nil {
-		fail(err)
-		return
-	}
-	for rows.Next() {
-		var d dayStat
-		if err := rows.Scan(&d.Date, &d.Count); err != nil {
-			rows.Close()
-			fail(err)
-			return
-		}
-		history = append(history, d)
-	}
-	rows.Close()
-
-	topUsers, err := s.topUsers(ctx, `"RequestCount"`, 10)
-	if err != nil {
-		fail(err)
-		return
-	}
-	topAPIKeyUsers, err := s.topUsers(ctx, `"ApiKeyRequestCount"`, 5)
-	if err != nil {
-		fail(err)
-		return
-	}
-	topJWTUsers, err := s.topUsers(ctx, `"JwtRequestCount"`, 5)
-	if err != nil {
-		fail(err)
-		return
-	}
-
-	topUploaders := []uploaderStatDto{}
-	rows, err = s.db.Query(ctx, `
+	queueTopUsers(b, &topUsers, `"RequestCount"`, 10)
+	queueTopUsers(b, &topAPIKeyUsers, `"ApiKeyRequestCount"`, 5)
+	queueTopUsers(b, &topJWTUsers, `"JwtRequestCount"`, 5)
+	queueRows(b, &topUploaders, func(rows pgx.Rows, u *uploaderStatDto) error { return rows.Scan(&u.ID, &u.Name, &u.UploadedImageCount) }, `
 		SELECT u."Id", COALESCE(u."Name", ''), COUNT(i."Id") AS uploaded
 		FROM "Images" i JOIN "Users" u ON u."Id" = i."UploaderId"
 		WHERE i."ReviewStatus" = 1
 		GROUP BY u."Id", u."Name"
 		ORDER BY uploaded DESC, u."Id" ASC LIMIT 10`)
-	if err != nil {
-		fail(err)
-		return
-	}
-	for rows.Next() {
-		var u uploaderStatDto
-		if err := rows.Scan(&u.ID, &u.Name, &u.UploadedImageCount); err != nil {
-			rows.Close()
-			fail(err)
-			return
-		}
-		topUploaders = append(topUploaders, u)
-	}
-	rows.Close()
-
-	topAlbumUsers := []albumUserStatDto{}
-	rows, err = s.db.Query(ctx, `
+	queueRows(b, &topAlbumUsers, func(rows pgx.Rows, u *albumUserStatDto) error { return rows.Scan(&u.ID, &u.Name, &u.AlbumImageCount) }, `
 		SELECT u."Id", COALESCE(u."Name", ''), COUNT(ai."ImageId") AS cnt
-		FROM "Albums" a
+		FROM "AlbumItems" ai
+		JOIN "Albums" a ON a."Id" = ai."AlbumId"
 		JOIN "Users" u ON u."Id" = a."UserId"
-		LEFT JOIN "AlbumItems" ai ON ai."AlbumId" = a."Id"
 		GROUP BY u."Id", u."Name"
-		HAVING COUNT(ai."ImageId") > 0
 		ORDER BY cnt DESC, u."Id" ASC LIMIT 10`)
-	if err != nil {
-		fail(err)
-		return
-	}
-	for rows.Next() {
-		var u albumUserStatDto
-		if err := rows.Scan(&u.ID, &u.Name, &u.AlbumImageCount); err != nil {
-			rows.Close()
-			fail(err)
-			return
-		}
-		topAlbumUsers = append(topAlbumUsers, u)
-	}
-	rows.Close()
-
-	var totalRequests, totalAuth, totalAPIKey, totalJWT, totalImages, totalTags, totalArtists int64
-	if err := s.db.QueryRow(ctx, `
+	b.Queue(`
 		SELECT
 			COALESCE((SELECT "Value" FROM "GlobalStats" WHERE "Key" = 'TotalRequests'), 0),
 			COALESCE(SUM("RequestCount"), 0), COALESCE(SUM("ApiKeyRequestCount"), 0), COALESCE(SUM("JwtRequestCount"), 0),
 			(SELECT COUNT(*) FROM "Images"), (SELECT COUNT(*) FROM "Tags"), (SELECT COUNT(*) FROM "Artists")
-		FROM "Users"`).
-		Scan(&totalRequests, &totalAuth, &totalAPIKey, &totalJWT, &totalImages, &totalTags, &totalArtists); err != nil {
-		fail(err)
+		FROM "Users"`).QueryRow(func(row pgx.Row) error {
+		return row.Scan(&totalRequests, &totalAuth, &totalAPIKey, &totalJWT, &totalImages, &totalTags, &totalArtists)
+	})
+	if err := s.db.SendBatch(r.Context(), b).Close(); err != nil {
+		InternalError(w, r, s.log, err)
 		return
 	}
 

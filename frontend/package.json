@@ -1,42 +1,41 @@
 {
   "name": "waifu-frontend",
   "private": true,
-  "version": "9.5.0",
+  "version": "10.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "test": "node --test tests/studio.test.mjs",
+    "test": "node --test \"tests/*.test.mjs\"",
     "build": "tsc -p . && tsc -p tsconfig.node.json && vite build",
     "typecheck": "tsc -p . && tsc -p tsconfig.node.json",
     "lint": "oxlint --deny-warnings",
     "preview": "vite preview"
   },
   "dependencies": {
-    "@fontsource-variable/m-plus-1": "^5.3.1",
-    "@fontsource-variable/m-plus-1-code": "^5.3.1",
-    "@fontsource/dela-gothic-one": "^5.3.0",
-    "@fontsource/zen-kaku-gothic-new": "^5.3.1",
-    "@fontsource/zen-maru-gothic": "^5.3.1",
-    "@tanstack/react-query": "^5.105.0",
-    "axios": "^1.21.0",
+    "@fontsource-variable/m-plus-1": "^5.3.2",
+    "@fontsource-variable/m-plus-1-code": "^5.3.2",
+    "@fontsource/dela-gothic-one": "^5.3.1",
+    "@fontsource/zen-kaku-gothic-new": "^5.3.2",
+    "@fontsource/zen-maru-gothic": "^5.3.2",
+    "@tanstack/react-query": "^5.108.9",
     "clsx": "^2.1.1",
-    "lucide-react": "^1.64.0",
+    "lucide-react": "^1.96.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "react-hook-form": "^7.91.0",
-    "react-router": "^8.5.1",
-    "tailwind-merge": "^3.7.0"
+    "react-hook-form": "^7.94.0",
+    "react-router": "^8.5.5",
+    "tailwind-merge": "^3.7.3"
   },
   "devDependencies": {
-    "@tailwindcss/vite": "^4.3.3",
-    "@types/node": "^26.6.6",
-    "@types/react": "^19.3.0",
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
-    "@vitejs/plugin-react": "^6.1.2",
-    "oxlint": "^1.90.0",
-    "tailwindcss": "^4.3.3",
-    "typescript": "^7.0.2",
-    "vite": "^8.3.5"
+    "@vitejs/plugin-react": "^6.4.0",
+    "oxlint": "^1.99.0",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6"
   },
   "engines": {
     "node": ">=22.22.0"

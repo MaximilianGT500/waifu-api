@@ -1,9 +1,14 @@
+# This file and .env are all you need: the images come from the GitHub container registry.
+# To run your own changes instead, clone the repository and use "docker compose up -d --build".
 name: waifu-api
 services:
   backend:
+    image: ${IMAGE_PREFIX:-ghcr.io/maximiliangt500/waifu-api}-backend:${VERSION:-10.0.0}
     build:
-      context: ./backend
-      dockerfile: Dockerfile
+      context: .
+      dockerfile: backend/Dockerfile
+      args:
+        VERSION: ${VERSION:-10.0.0}
     env_file:
       - .env
     environment:
@@ -15,9 +20,6 @@ services:
       # instances only trust the gateway, which always sends exactly one X-Forwarded-For entry.
       - TRUSTED_PROXIES=10.0.0.0/8,172.16.0.0/12,192.168.0.0/16,fc00::/7,127.0.0.0/8,::1/128
       - REAL_IP_HEADER=
-    volumes:
-      # Serve the checked-in OpenAPI spec at /openapi/v1.json (+ Scalar UI at /scalar).
-      - ./openapi/WaifuApi.Web.json:/app/openapi.json:ro
     # Several API instances behind the gateway below; they coordinate through PostgreSQL and Valkey.
     deploy:
       replicas: ${BACKEND_REPLICAS:-2}
@@ -37,11 +39,12 @@ services:
     security_opt:
       - no-new-privileges:true
     healthcheck:
-      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8080/healthz || exit 1"]
+      test: ["CMD", "/app/server", "healthcheck"]
       interval: 10s
       timeout: 5s
       retries: 12
-      start_period: 20s
+      start_period: 60s
+      start_interval: 1s
     networks:
       - api
       - data
@@ -49,20 +52,17 @@ services:
   # Load balancer for the API instances; the only published API port. It is also the trust boundary for client
   # addresses: deploy/gateway/entrypoint.sh turns TRUSTED_PROXIES and REAL_IP_HEADER into nginx real-IP rules.
   gateway:
-    image: nginx:stable-alpine
-    entrypoint: ["/bin/sh", "/etc/nginx/gateway/entrypoint.sh"]
-    command: ["nginx", "-g", "daemon off;"]
+    image: ${IMAGE_PREFIX:-ghcr.io/maximiliangt500/waifu-api}-gateway:${VERSION:-10.0.0}
+    build:
+      context: ./deploy/gateway
     environment:
       GATEWAY_MAX_BODY_SIZE: ${GATEWAY_MAX_BODY_SIZE:-16m}
       GATEWAY_MAX_CONNECTIONS_PER_CLIENT: ${GATEWAY_MAX_CONNECTIONS_PER_CLIENT:-64}
       TRUSTED_PROXIES: ${TRUSTED_PROXIES:-}
       REAL_IP_HEADER: ${REAL_IP_HEADER:-}
-    volumes:
-      - ./deploy/gateway/default.conf.template:/etc/nginx/templates/default.conf.template:ro
-      - ./deploy/gateway/entrypoint.sh:/etc/nginx/gateway/entrypoint.sh:ro
     # If your TLS proxy runs on this host, publish on localhost only: "127.0.0.1:${BACKEND_PORT}:8080".
     ports:
-      - "${BACKEND_PORT}:8080"
+      - "${BACKEND_PORT:-8000}:8080"
     depends_on:
       backend:
         condition: service_healthy
@@ -129,9 +129,9 @@ services:
       - data
 
   frontend:
+    image: ${IMAGE_PREFIX:-ghcr.io/maximiliangt500/waifu-api}-frontend:${VERSION:-10.0.0}
     build:
       context: ./frontend
-      dockerfile: Dockerfile
     environment:
       # VITE_* values are interpolated from the .env file here and turned into
       # /config.js by the container entrypoint at startup.
@@ -153,15 +153,13 @@ services:
       VITE_CDN_PRIMARY_LABEL: "${VITE_CDN_PRIMARY_LABEL:-Main CDN}"
       VITE_CDN_ENDPOINTS: "${CDN_ENDPOINTS:-}"
       VITE_CDN_OPTIONS: "${VITE_CDN_OPTIONS:-}"
-      # Version shown in the UI (sidebar); set VERSION in .env or via tag.
-      VITE_APP_VERSION: "${VERSION:-9.5.0}"
       # Content-Security-Policy: the SPA may only connect to itself, the API and the CDN (image downloads).
       CDN_BASE_URL: "${CDN_BASE_URL:-}"
       # Optional extra CSP sources (space separated), e.g. a separate image resizing host.
       CSP_CONNECT_SRC: "${CSP_CONNECT_SRC:-}"
       CSP_IMG_SRC: "${CSP_IMG_SRC:-}"
     ports:
-      - "${FRONTEND_PORT}:80"
+      - "${FRONTEND_PORT:-8001}:80"
     depends_on:
       gateway:
         condition: service_healthy
@@ -172,22 +170,20 @@ services:
       - web
 
   docs:
+    image: ${IMAGE_PREFIX:-ghcr.io/maximiliangt500/waifu-api}-docs:${VERSION:-10.0.0}
     build:
       context: .
       dockerfile: docs/Dockerfile
-      args:
-        VERSION: ${VERSION:-0.0.0}
-        DOCS_URL: ${DOCS_URL}
-        DOCS_BASE_URL: ${DOCS_BASE_URL}
-        DOCS_ORG_NAME: ${DOCS_ORG_NAME}
-        DOCS_PROJECT_NAME: ${DOCS_PROJECT_NAME}
-        API_BASE_URL: ${API_BASE_URL}
-        APP_NAME: ${APP_NAME}
-        APP_TAGLINE: ${APP_TAGLINE}
-        FRONTEND_URL: ${FRONTEND_URL}
-        GITHUB_URL: ${GITHUB_URL}
+    # Written into the finished pages when the container starts.
+    environment:
+      DOCS_URL: "${DOCS_URL:-}"
+      API_BASE_URL: "${API_BASE_URL:-}"
+      FRONTEND_URL: "${FRONTEND_URL:-}"
+      GITHUB_URL: "${GITHUB_URL:-}"
+      APP_NAME: "${APP_NAME:-}"
+      APP_TAGLINE: "${APP_TAGLINE:-}"
     ports:
-      - "${DOCS_PORT}:80"
+      - "${DOCS_PORT:-8002}:80"
     restart: always
     security_opt:
       - no-new-privileges:true

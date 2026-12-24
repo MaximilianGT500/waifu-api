@@ -30,6 +30,7 @@ import (
 	"github.com/waifu-im/waifu-api/backend/internal/auth"
 	"github.com/waifu-im/waifu-api/backend/internal/config"
 	"github.com/waifu-im/waifu-api/backend/internal/db"
+	"github.com/waifu-im/waifu-api/backend/internal/migrate"
 )
 
 var (
@@ -69,18 +70,7 @@ func ensureTemplate(t *testing.T, admin string) {
 			templateErr = err
 			return
 		}
-		schema, err := os.ReadFile("testdata/schema.sql")
-		if err != nil {
-			templateErr = err
-			return
-		}
-		tc, err := pgx.Connect(ctx, withDatabase(admin, templateDB))
-		if err != nil {
-			templateErr = err
-			return
-		}
-		defer tc.Close(ctx)
-		if _, err := tc.Exec(ctx, string(schema)); err != nil {
+		if _, err := migrate.Up(ctx, withDatabase(admin, templateDB), slog.New(slog.DiscardHandler)); err != nil {
 			templateErr = err
 		}
 	})

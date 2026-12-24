@@ -1,7 +1,6 @@
 package server
 
 import (
-	"context"
 	"strconv"
 	"strings"
 	"time"
@@ -60,50 +59,6 @@ func colorCondition(c rgbColor, tolerance int, a *sqlArgs) string {
 		` + 4 * power(` + g + ` - ` + G + `::int, 2)` +
 		` + (2 + (255 - ` + sum + ` / 2) / 256) * power(` + b + ` - ` + B + `::int, 2)`
 	return `(CASE WHEN i."DominantColor" ~ '^#[0-9A-Fa-f]{6}$' THEN ` + dist + ` <= ` + a.add(colorLimitSq(tolerance)) + `::float8 ELSE false END)`
-}
-
-type colorSnapshot struct {
-	rgb map[int64]rgbColor
-}
-
-const colorSnapshotQuery = `SELECT "Id", "DominantColor" FROM "Images" WHERE "ReviewStatus" = 1`
-
-func (s *Server) loadColors(ctx context.Context) (*colorSnapshot, error) {
-	build := func(ctx context.Context) (*colorSnapshot, int, error) {
-		rows, err := s.db.Query(ctx, colorSnapshotQuery)
-		if err != nil {
-			return nil, 0, err
-		}
-		defer rows.Close()
-		snap := &colorSnapshot{rgb: map[int64]rgbColor{}}
-		for rows.Next() {
-			var id int64
-			var hex string
-			if err := rows.Scan(&id, &hex); err != nil {
-				return nil, 0, err
-			}
-			if c, ok := parseHexColor(hex); ok {
-				snap.rgb[id] = c
-			}
-		}
-		return snap, 1, rows.Err()
-	}
-	if !s.colorIndex.enabled() {
-		snap, _, err := build(ctx)
-		return snap, err
-	}
-	return s.colorIndex.load(ctx, "colors", 0, build)
-}
-
-func filterByColor(ids []int64, snap *colorSnapshot, target rgbColor, tolerance int) []int64 {
-	limit := colorLimitSq(tolerance)
-	out := make([]int64, 0, len(ids)/8)
-	for _, id := range ids {
-		if c, ok := snap.rgb[id]; ok && colorDistanceSq(c, target) <= limit {
-			out = append(out, id)
-		}
-	}
-	return out
 }
 
 func parseTimeParam(v string) (time.Time, bool) {

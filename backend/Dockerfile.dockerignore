@@ -1,0 +1,8 @@
+*
+!backend/go.mod
+!backend/go.sum
+!backend/cmd
+!backend/internal
+!openapi/WaifuApi.Web.json
+**/*_test.go
+**/testdata

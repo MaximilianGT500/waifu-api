@@ -12,10 +12,13 @@ const sidebars: SidebarsConfig = {
   docs: [
     "intro",
     "getting-started",
+    "direct-images",
     "authentication",
     "rate-limiting",
     "versioning",
     "tags",
+    "self-hosting",
+    "changelog",
     "terms-of-service",
   ],
   api: [

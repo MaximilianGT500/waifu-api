@@ -298,10 +298,18 @@ func (s *Server) invalidationMiddleware(next http.Handler) http.Handler {
 
 var syncedScopes = []cacheScope{scopeContent, scopeFavorites}
 
+const versionSyncGrace = 5 * time.Second
+
 type versionSync struct {
-	mu   sync.Mutex
-	seen map[cacheScope]string
-	seq  atomic.Uint64
+	mu       sync.Mutex
+	seen     map[cacheScope]string
+	seq      atomic.Uint64
+	lastPoll atomic.Int64
+}
+
+func (v *versionSync) current(now time.Time) bool {
+	last := v.lastPoll.Load()
+	return last != 0 && now.Sub(time.Unix(0, last)) < versionSyncGrace
 }
 
 func (v *versionSync) swap(scope cacheScope, token string) bool {
@@ -366,6 +374,7 @@ func (s *Server) pollVersions(ctx context.Context) {
 			s.versions.bump(scope)
 		}
 	}
+	s.versionSync.lastPoll.Store(time.Now().UnixNano())
 }
 
 func (s *Server) runVersionSync(ctx context.Context, interval time.Duration) {

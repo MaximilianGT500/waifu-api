@@ -96,26 +96,24 @@ func (p *cdnPurger) run(ctx context.Context) {
 	}
 }
 
-func (p *cdnPurger) variantURL(key string, width int) string {
-	original := p.store.PublicURL(key)
-	path := p.cfg.ImgTransform.Path
+func resizedURL(t config.ImgTransformConfig, original string, width int) string {
 	u, err := url.Parse(original)
-	if err != nil || path == "" {
+	if err != nil || t.Path == "" {
 		return ""
 	}
 	sep := "/"
-	last := path[len(path)-1:]
+	last := t.Path[len(t.Path)-1:]
 	switch {
 	case last == "," || last == "/":
 		sep = ""
-	case strings.Contains(path, "="):
+	case strings.Contains(t.Path, "="):
 		sep = ","
 	}
-	param := p.cfg.ImgTransform.WidthParam
+	param := t.WidthParam
 	if param == "" {
 		param = "width"
 	}
-	return u.Scheme + "://" + u.Host + path + sep + param + "=" + strconv.Itoa(width) + u.EscapedPath()
+	return u.Scheme + "://" + u.Host + t.Path + sep + param + "=" + strconv.Itoa(width) + u.EscapedPath()
 }
 
 func (p *cdnPurger) urls(keys []string) []string {
@@ -131,10 +129,11 @@ func (p *cdnPurger) urls(keys []string) []string {
 		if k == "" {
 			continue
 		}
-		add(p.store.PublicURL(k))
-		if p.cfg.ImgTransform.Enabled {
-			add(p.variantURL(k, p.cfg.ImgTransform.CardWidth))
-			add(p.variantURL(k, p.cfg.ImgTransform.PreviewWidth))
+		original := p.store.PublicURL(k)
+		add(original)
+		if t := p.cfg.ImgTransform; t.Enabled {
+			add(resizedURL(t, original, t.CardWidth))
+			add(resizedURL(t, original, t.PreviewWidth))
 		}
 	}
 	return files

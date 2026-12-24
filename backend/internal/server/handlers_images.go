@@ -495,10 +495,22 @@ func (s *Server) handleListImages(w http.ResponseWriter, r *http.Request) {
 		includeMyPendingChildren: f.includeMyPendingChildren,
 		withUserData:             true,
 	}
+	cacheable := s.imageLists.enabled() && cacheableImageFilter(f, ident)
+	if cacheable && s.canRender(opts) {
+		served, err := s.writeRenderedList(w, r, f, page, pageSize, opts)
+		if err != nil {
+			InternalError(w, r, s.log, err)
+			return
+		}
+		if served {
+			return
+		}
+	}
+
 	var items []imageDto
 	var total int64
 	served := false
-	if s.imageLists.enabled() && cacheableImageFilter(f, ident) {
+	if cacheable {
 		items, total, served, err = s.listImagesFromCache(ctx, f, page, pageSize, opts)
 		if err != nil {
 			InternalError(w, r, s.log, err)
@@ -524,6 +536,27 @@ func (s *Server) handleListImages(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writePublicJSON(w, r, body)
+}
+
+func (s *Server) writeRenderedList(w http.ResponseWriter, r *http.Request, f *imageFilter, page, pageSize int, opts hydrateOptions) (bool, error) {
+	items := borrowBuffer()
+	defer releaseJSON(items)
+	total, served, err := s.renderImagesFromCache(r.Context(), items, f, page, pageSize, opts)
+	if err != nil || !served {
+		return false, err
+	}
+	body := borrowBuffer()
+	defer releaseJSON(body)
+	meta := s.newPaginated(nil, page, pageSize, total, s.cfg.Image.MaxPageSize, s.cfg.Image.DefaultPageSize)
+	if err := appendPage(body, items.Bytes(), meta); err != nil {
+		return false, err
+	}
+	if f.orderBy == "Random" {
+		writeJSONBody(w, http.StatusOK, body.Bytes())
+	} else {
+		writePublicBody(w, r, body.Bytes())
+	}
+	return true, nil
 }
 
 func (s *Server) handleGetImage(w http.ResponseWriter, r *http.Request) {
@@ -553,6 +586,21 @@ func (s *Server) handleGetImage(w http.ResponseWriter, r *http.Request) {
 		showUploader:             true,
 		withUserData:             true,
 	}
+	if s.canRender(opts) {
+		buf := borrowBuffer()
+		defer releaseJSON(buf)
+		n, err := s.renderImages(r.Context(), buf, imageSelection{ids: []int64{id}, conds: `i."ReviewStatus" = 1`}, opts)
+		if err != nil {
+			InternalError(w, r, s.log, err)
+			return
+		}
+		if n == 1 {
+			buf.WriteByte('\n')
+			writePublicBody(w, r, buf.Bytes())
+			return
+		}
+	}
+
 	var row imageRow
 	var rowErr error
 	b := &pgx.Batch{}

@@ -4,6 +4,8 @@ import (
 	"context"
 	"net/http"
 	"time"
+
+	"github.com/waifu-im/waifu-api/backend/internal/buildinfo"
 )
 
 func (s *Server) RegisterHealthRoutes() {
@@ -36,6 +38,13 @@ func (s *Server) RegisterHealthRoutes() {
 			return
 		}
 		writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
+	}))
+}
+
+func (s *Server) RegisterVersionRoutes() {
+	info := buildinfo.Get()
+	s.Handle("GET /version", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		writePublicJSON(w, r, info)
 	}))
 }
 

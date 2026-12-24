@@ -1,0 +1,92 @@
+---
+sidebar_position: 8
+sidebar_label: Self-Hosting
+title: Self-Hosting
+---
+
+# Self-Hosting
+
+Every release publishes ready-made images for `linux/amd64` and `linux/arm64`. Two files are enough to run the whole stack: `docker-compose.yml` and `.env`.
+
+## Install
+
+```bash
+mkdir waifu-api && cd waifu-api
+curl -fsSL -o docker-compose.yml https://github.com/MaximilianGT500/waifu-api/releases/latest/download/docker-compose.yml
+curl -fsSL -o .env https://github.com/MaximilianGT500/waifu-api/releases/latest/download/env.example
+```
+
+Fill in `.env`: the database password, the URLs, your Discord application, the S3 bucket and two secrets.
+
+```bash
+openssl rand -base64 48   # JWT_KEY
+openssl rand -hex 24      # VALKEY_PASSWORD
+```
+
+```bash
+docker compose up -d
+```
+
+The API creates the database tables on its first start.
+
+## Images
+
+| Image | Content |
+|-------|---------|
+| `ghcr.io/maximiliangt500/waifu-api-backend` | The API |
+| `ghcr.io/maximiliangt500/waifu-api-gateway` | The load balancer in front of the API instances |
+| `ghcr.io/maximiliangt500/waifu-api-frontend` | The website |
+| `ghcr.io/maximiliangt500/waifu-api-docs` | This documentation |
+
+| Tag | Moves |
+|-----|-------|
+| `10.0.0` | Never |
+| `10.0`, `10` | With every release of that line |
+| `latest` | With every stable release |
+| `main` | With every push to the main branch |
+
+## Update
+
+Set `VERSION` in `.env` to the new release, then:
+
+```bash
+docker compose pull
+docker compose up -d
+```
+
+Back up the database first:
+
+```bash
+docker compose exec db sh -c 'pg_dump -U "$POSTGRES_USER" "$POSTGRES_DB"' > backup.sql
+```
+
+Pending schema changes are applied before the new version answers requests. With several instances only one of them does the work; the others wait.
+
+## Database schema
+
+`DATABASE_AUTO_MIGRATE=false` turns the automatic changes off, for example when the API's database user must not create tables. Run them yourself with a user who may:
+
+```bash
+docker compose run --rm backend migrate
+```
+
+A database created by an earlier version is recognised and kept as it is.
+
+## Commands
+
+| Command | Description |
+|---------|-------------|
+| `serve` | Starts the API (default) |
+| `migrate` | Applies pending schema changes and exits |
+| `healthcheck` | Asks the running API whether it is healthy; used by the container health check |
+| `version` | Prints the version |
+
+`GET /version` returns the version, the commit and the build time of a running instance.
+
+## Verify an image
+
+Images carry a signed statement about the workflow run that built them:
+
+```bash
+gh attestation verify oci://ghcr.io/maximiliangt500/waifu-api-backend:latest --repo MaximilianGT500/waifu-api
+```

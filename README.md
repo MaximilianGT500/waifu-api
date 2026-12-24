@@ -17,7 +17,9 @@
   </p>
 
   <p>
-    <img src="https://img.shields.io/badge/Go-1.26+-00ADD8?style=flat-square&logo=go&logoColor=white" alt="Go">
+    <a href="https://github.com/MaximilianGT500/waifu-api/releases/latest"><img src="https://img.shields.io/github/v/release/MaximilianGT500/waifu-api?style=flat-square&label=Release&color=7c3aed" alt="Latest release"></a>
+    <a href="https://github.com/MaximilianGT500/waifu-api/actions/workflows/release.yml"><img src="https://img.shields.io/github/actions/workflow/status/MaximilianGT500/waifu-api/release.yml?branch=main&style=flat-square&label=Checks" alt="Checks"></a>
+    <img src="https://img.shields.io/badge/Go-1.27+-00ADD8?style=flat-square&logo=go&logoColor=white" alt="Go">
     <img src="https://img.shields.io/badge/React-19-61DAFB?style=flat-square&logo=react&logoColor=white" alt="React">
     <img src="https://img.shields.io/badge/TypeScript-7-3178C6?style=flat-square&logo=typescript&logoColor=white" alt="TypeScript">
     <img src="https://img.shields.io/badge/PostgreSQL-18-4169E1?style=flat-square&logo=postgresql&logoColor=white" alt="PostgreSQL">
@@ -54,6 +56,10 @@ error formats, review semantics and even the quirks of the old API are reproduce
   step through the images of a list, full-screen viewer, slideshow, …).
 - 🧩 **API snippets** – every gallery, album and image page shows the matching API request as URL, cURL,
   JavaScript or Python, with the active filters applied.
+- 🔗 **Direct images** – `GET /images/random` redirects to a random image file and takes every gallery filter, so one
+  address is enough for an `<img>` tag, a README, a stylesheet or a script. The playground and every gallery build it.
+- 📦 **Ready-made images** – every release publishes signed images for `amd64` and `arm64`; `docker-compose.yml` and
+  `.env` are all a server needs, and the API creates and updates its database tables itself.
 - 🧪 **API playground** – `/playground`: click a request together (tags and artists to include or exclude, colour,
   size, order, paging), watch the URL and the code update live and send it to see status, timing, the rate limit and
   the JSON answer with image previews. The request lives in the URL, so it can be shared, and every gallery's API
@@ -99,7 +105,7 @@ error formats, review semantics and even the quirks of the old API are reproduce
 
 | Component  | Technology | Description |
 |------------|-----------|-------------|
-| Backend    | **Go 1.26+** (net/http, pgx, aws-sdk-go-v2) | REST API, single static binary, stateless – runs as several instances |
+| Backend    | **Go 1.27+** (net/http, pgx, aws-sdk-go-v2) | REST API, single static binary, stateless – runs as several instances |
 | Gateway    | **nginx** | Load balancer in front of the API instances, the only published API port |
 | Valkey     | **Valkey 9** | Shared rate-limit counters of all API instances (no persistence, restricted ACL user) |
 | Frontend   | **React 19 + Vite 8 + Tailwind CSS 4** | SPA served by nginx, runtime config via `/config.js`, three designs (Collector with Zen Maru Gothic, Manga with Dela Gothic One and Zen Kaku Gothic New, Classic with M PLUS 1, all self-hosted) |
@@ -109,8 +115,7 @@ error formats, review semantics and even the quirks of the old API are reproduce
 | Auth       | Discord OAuth2 | JWT (7 days) + API keys (`X-Api-Key`) |
 | Docs       | Docusaurus + OpenAPI | Static spec at [`openapi/WaifuApi.Web.json`](openapi/WaifuApi.Web.json), generated API reference |
 
-The Go backend keeps the exact database schema of the .NET original (no migration needed when
-switching), and every REST endpoint, DTO, status code and error string is mirrored – including
+The Go backend keeps the database schema of the .NET original (an existing database is taken over as it is), and every REST endpoint, DTO, status code and error string is mirrored – including
 deliberately preserved quirks (e.g. `PATCH /users/{id}/albums/{albumId}` answering `200` with a
 `null` body for unknown albums).
 
@@ -124,27 +129,47 @@ deliberately preserved quirks (e.g. `PATCH /users/{id}/albums/{albumId}` answeri
 
 ### Production (docker compose)
 
-1. **Clone the repository**
+1. **Download two files**
    ```bash
-   git clone https://github.com/maximiliangt500/waifu-api.git
-   cd waifu-api
+   mkdir waifu-api && cd waifu-api
+   curl -fsSL -o docker-compose.yml https://github.com/MaximilianGT500/waifu-api/releases/latest/download/docker-compose.yml
+   curl -fsSL -o .env https://github.com/MaximilianGT500/waifu-api/releases/latest/download/env.example
    ```
-2. **Configure environment**
+2. **Fill in `.env`** (see [Configuration](#-configuration))
    ```bash
-   cp .env.example .env
    openssl rand -base64 48   # use the output as JWT_KEY
    openssl rand -hex 24      # use the output as VALKEY_PASSWORD
    ```
-   Fill in your values (see [Configuration](#-configuration)). The backend refuses to start without a real
-   `JWT_KEY`; docker compose refuses to start without `VALKEY_PASSWORD`.
+   The backend refuses to start without a real `JWT_KEY`; docker compose refuses to start without `VALKEY_PASSWORD`.
 3. **Launch**
    ```bash
-   docker compose up -d --build
+   docker compose up -d
    ```
    Services: API gateway (`BACKEND_PORT`, default `:8000`) in front of `BACKEND_REPLICAS` API instances
    (default 2), frontend (`FRONTEND_PORT`, `:8001`), docs (`DOCS_PORT`, `:8002`), PostgreSQL and Valkey
-   (internal only). Put a TLS-terminating reverse proxy in front of them and list its address in
-   `TRUSTED_PROXIES` if it is not on a private network.
+   (internal only). The API creates the database tables on its first start. Put a TLS-terminating reverse proxy in
+   front of the services and list its address in `TRUSTED_PROXIES` if it is not on a private network.
+
+**Update:** set the new `VERSION` in `.env`, then `docker compose pull && docker compose up -d`. Schema changes are applied
+on start by one instance while the others wait; back up the database first
+(`docker compose exec db sh -c 'pg_dump -U "$POSTGRES_USER" "$POSTGRES_DB"' > backup.sql`).
+
+**Your own changes:** clone the repository and run `docker compose up -d --build`; it builds the same images locally.
+
+| Image | Tags |
+|-------|------|
+| `ghcr.io/maximiliangt500/waifu-api-backend`, `-gateway`, `-frontend`, `-docs` | `10.0.0` (never moves), `10.0`, `10`, `latest`, `main` (last push), `sha-<commit>` |
+
+### Commands of the API image
+
+`docker compose run --rm backend <command>`:
+
+| Command | Description |
+|---------|-------------|
+| `serve` | Start the API (default) |
+| `migrate` | Apply pending schema changes and exit; needed on updates if `DATABASE_AUTO_MIGRATE=false` |
+| `healthcheck` | Ask the running API for its health (used by the container health check) |
+| `version` | Print the version |
 
 ### Local development
 
@@ -152,7 +177,7 @@ deliberately preserved quirks (e.g. `PATCH /users/{id}/albums/{albumId}` answeri
 # Database only (Docker)
 docker compose up -d db
 
-# Backend (Go 1.26+). Without REDIS_URL every instance keeps its own rate limits – fine for one instance.
+# Backend (Go 1.27+). Without REDIS_URL every instance keeps its own rate limits – fine for one instance.
 cd backend
 go run ./cmd/server -env ../.env -addr :8080
 
@@ -179,8 +204,9 @@ commented template.
 
 | Section | Keys | Description |
 |---------|------|-------------|
+| Release | `VERSION`, `IMAGE_PREFIX` | Image tag and registry used by docker compose |
 | Ports | `BACKEND_PORT`, `FRONTEND_PORT`, `DOCS_PORT` | Host ports |
-| Database | `POSTGRES_USER/PASSWORD/DB/HOST/PORT`, `POSTGRES_SSLMODE`, `POSTGRES_MAX_CONNS`, `POSTGRES_STATEMENT_TIMEOUT_MS` | PostgreSQL connection |
+| Database | `POSTGRES_USER/PASSWORD/DB/HOST/PORT`, `POSTGRES_SSLMODE`, `POSTGRES_MAX_CONNS`, `POSTGRES_STATEMENT_TIMEOUT_MS`, `DATABASE_AUTO_MIGRATE` | PostgreSQL connection, automatic schema changes |
 | URLs | `API_BASE_URL`, `FRONTEND_URL`, `DOCS_URL`, `STATUS_URL` | Public endpoints |
 | Discord | `DISCORD_CLIENT_ID/SECRET/REDIRECT_URI/SERVER_URL` | OAuth2 credentials |
 | JWT | `JWT_KEY` (≥32 random chars), `JWT_ISSUER`, `JWT_AUDIENCE`, `JWT_LIFETIME_HOURS` | Token signing/validation |
@@ -333,6 +359,7 @@ dates are ISO 8601 UTC, errors are RFC 9457 `application/problem+json`.
 |------|-----------|
 | Auth | `POST /auth/discord`, `GET|POST /auth/api-keys`, `PATCH|DELETE /auth/api-keys/{id}` |
 | Images | `GET /images`, `GET /images/{id}`, `POST /images/upload`, `PATCH|DELETE /images/{id}` |
+| Direct images | `GET /images/random` (redirect to an image file; all filters plus `size` and `cdn`) |
 | Discovery | `GET /images/facets` (tag/artist counts of a search), `GET /images/feed` (Atom), `GET /images/{id}/similar` |
 | Tags / Artists | `GET|POST /tags[/{id}|/by-slug/{slug}]`, `PATCH|DELETE /tags/{id}` (+ `/artists` analog) |
 | Review | `POST /review/tasks`, `GET /review/tasks[/{id}]`, `PATCH …/{id}`, `…/approve`, `…/reject`, `…/cancel` |
@@ -340,7 +367,7 @@ dates are ISO 8601 UTC, errors are RFC 9457 `application/problem+json`.
 | Account | `GET /users/me`, `GET /users/me/summary`, `GET /users/me/export` |
 | Reports | `POST /reports`, `GET /reports`, `PATCH /reports/{id}` + `/validate`, `/reject`, `/cancel` |
 | Banner | `GET /banner`, `GET|PUT /banner/settings` |
-| Stats | `GET /stats/public`, `GET /stats/admin` (admin) |
+| Stats | `GET /stats/public`, `GET /stats/admin` (admin), `GET /version` |
 | Storage Diff | `GET /storage-diff`, `DELETE /storage-diff/s3`, `DELETE /storage-diff/db` (admin) |
 
 Authentication: `Authorization: Bearer <JWT>` or the `X-Api-Key` header. Anonymous access is
@@ -357,7 +384,7 @@ users, `mine=true`.
   immediately, also for JWTs issued earlier. If the database is unavailable, authenticated requests fail closed
   (`503`) instead of skipping the ban check.
 - JWTs are validated with pinned HMAC algorithms, issuer, audience, `exp`/`nbf` and a bounded token size
-  (`golang-jwt` v5.3, CVE-2025-30204 fixed). Lifetime: `JWT_LIFETIME_HOURS`.
+  (`golang-jwt` v5.4, CVE-2025-30204 fixed). Lifetime: `JWT_LIFETIME_HOURS`.
 - API keys are stored as SHA-256 hashes and shown only once. An API key can list and revoke keys, but creating or
   changing keys, changing roles or bans and deleting files through the storage diff require a website session –
   also for administrators – so a leaked key cannot be turned into lasting access. Per-user key limit.
@@ -413,8 +440,8 @@ users, `mine=true`.
   packages: the CA bundle comes with the Alpine base image and the time zone data is compiled into the binary, so a
   slow or unreachable Alpine mirror cannot break the build.
 - CI: third-party actions pinned to commit SHAs (kept current by Dependabot), least-privilege permissions; image
-  tags: `latest` and `vX`/`vX.Y` only for releases (`latest` never moves backwards), `main` and `sha-<commit>`
-  for pushes to main.
+  tags `latest`, `X` and `X.Y` move only with releases (never backwards); images carry a signed statement of origin and
+  a list of their contents (see [SECURITY.md](SECURITY.md)).
 
 ## 🔄 .NET → Go compatibility
 
@@ -444,20 +471,44 @@ Deliberate differences (documented in [`.env.example`](.env.example)):
 ## 🧪 Development
 
 ```bash
-# Backend: build, vet & test (Go 1.26+). Integration tests need PostgreSQL, the cluster tests Valkey/Redis:
+# Backend: build, vet & test (Go 1.27+). Integration tests need PostgreSQL, the cluster tests Valkey/Redis:
 cd backend && go build ./... && go vet ./...
 WAIFU_TEST_DATABASE_URL="postgres://postgres@localhost:5432/postgres?sslmode=disable" \
 WAIFU_TEST_REDIS_URL="redis://localhost:6379/0" go test -race ./...
 
-# Frontend: type check, lint (oxlint) and production build
-cd frontend && npm install && npm run lint && npm run build
+# Frontend: lint (oxlint), tests, type check and production build
+cd frontend && npm install && npm run lint && npm test && npm run build
 
 # Docs: build
 cd docs && npm install && npm run build
 ```
 
-The backend intentionally carries no checked-in `go.sum`; `go mod tidy` resolves the graph
-(also done inside the Docker build).
+The complete stack from freshly built images, on ports 18000–18002 and with an empty database:
+
+```bash
+TAGS=smoke VERSION=$(cat VERSION) docker buildx bake -f docker-bake.hcl --load
+VERSION=smoke bash scripts/smoke.sh
+```
+
+More in [CONTRIBUTING.md](CONTRIBUTING.md); changes to the database go into `backend/internal/migrate/sql`.
+
+## 🚢 Releases
+
+```bash
+node scripts/version.mjs set 10.1.0   # writes the version everywhere and starts a section in CHANGELOG.md
+```
+
+Write the notes in [CHANGELOG.md](CHANGELOG.md), commit and push to `main`. The rest is automatic:
+
+| Workflow | When | What |
+|----------|------|------|
+| [Release](.github/workflows/release.yml) | Push to `main` | Runs all checks, publishes the four images for `amd64` and `arm64` and, if `VERSION` is new, creates the tag and the GitHub release with notes, `docker-compose.yml`, `env.example`, `openapi.json` and checksums |
+| [CI](.github/workflows/ci.yml) | Pull requests | Tests of API and website, version check, linting and a start of the complete stack |
+| [CodeQL](.github/workflows/codeql.yml) | Push, pull request, weekly | Code analysis for Go, TypeScript and the workflows |
+| [Security scan](.github/workflows/security.yml) | Weekly | Known vulnerabilities in dependencies and published images |
+
+First run in a new fork: enable workflows in the *Actions* tab. After the first release, set the four packages to
+public (GitHub → *Packages* → package → *Package settings*), otherwise downloading them requires a login.
 
 ## 📄 License
 

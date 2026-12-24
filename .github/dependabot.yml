@@ -1,31 +1,34 @@
-# Keeps the pinned action SHAs, npm packages, Go modules and base images current.
 version: 2
 updates:
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly
-  - package-ecosystem: npm
-    directory: /frontend
-    schedule:
-      interval: weekly
-  - package-ecosystem: npm
-    directory: /docs
-    schedule:
-      interval: weekly
+    groups:
+      actions:
+        patterns: ['*']
+
   - package-ecosystem: gomod
     directory: /backend
     schedule:
       interval: weekly
-  - package-ecosystem: docker
-    directory: /backend
+    groups:
+      go:
+        patterns: ['*']
+
+  - package-ecosystem: npm
+    directories: [/frontend, /docs]
     schedule:
       interval: weekly
+    groups:
+      npm:
+        patterns: ['*']
+        update-types: [minor, patch]
+
   - package-ecosystem: docker
-    directory: /frontend
+    directories: [/backend, /deploy/gateway, /frontend, /docs]
     schedule:
       interval: weekly
-  - package-ecosystem: docker
-    directory: /docs
-    schedule:
-      interval: weekly
+    groups:
+      images:
+        patterns: ['*']

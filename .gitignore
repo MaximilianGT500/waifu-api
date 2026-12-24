@@ -17,10 +17,8 @@ docs/node_modules
 docs/build
 docs/.docusaurus
 docs/docs/api
+docs/docs/changelog.md
 
 # Frontend
 frontend/node_modules
 frontend/dist
-
-# Go
-backend/go.sum

@@ -1,6 +1,7 @@
 package server
 
 import (
+	"bytes"
 	"context"
 	"fmt"
 	"math/rand/v2"
@@ -141,11 +142,11 @@ func (s *Server) buildImageList(ctx context.Context, f *imageFilter, order listO
 		if err != nil {
 			return nil, 0, err
 		}
-		colors, err := s.loadColors(ctx)
+		index, err := s.loadImageIndex(ctx)
 		if err != nil {
 			return nil, 0, err
 		}
-		ids := filterByColor(base.ids, colors, *f.color, f.colorTolerance)
+		ids := index.filterByColor(base.ids, *f.color, f.colorTolerance)
 		return &imageList{ids: ids, conds: base.conds, args: base.args}, len(ids) + 64, nil
 	}
 	favorites := order == orderFavorites
@@ -216,25 +217,59 @@ func randomSample(ids []int64, n int) []int64 {
 	return out
 }
 
-func (s *Server) listImagesFromCache(ctx context.Context, f *imageFilter, page, pageSize int, opts hydrateOptions) ([]imageDto, int64, bool, error) {
+type imagePick struct {
+	key   string
+	list  *imageList
+	ids   []int64
+	total int
+}
+
+func (s *Server) pickImages(ctx context.Context, f *imageFilter, page, pageSize int) (*imagePick, error) {
 	order := listOrderOf(f)
 	key := imageListKey(f, order)
 	list, err := s.imageLists.load(ctx, key, 0, func(ctx context.Context) (*imageList, int, error) {
 		return s.buildImageList(ctx, f, order)
 	})
 	if err != nil {
+		return nil, err
+	}
+	p := &imagePick{key: key, list: list, total: len(list.ids)}
+	offset := offsetOf(page, pageSize)
+	if p.total == 0 || offset >= p.total {
+		return p, nil
+	}
+	if f.orderBy == "Random" {
+		p.ids = randomSample(list.ids, min(pageSize, p.total-offset))
+	} else {
+		p.ids = list.ids[offset:min(offset+pageSize, p.total)]
+	}
+	return p, nil
+}
+
+func (s *Server) renderImagesFromCache(ctx context.Context, buf *bytes.Buffer, f *imageFilter, page, pageSize int, opts hydrateOptions) (int64, bool, error) {
+	p, err := s.pickImages(ctx, f, page, pageSize)
+	if err != nil {
+		return 0, false, err
+	}
+	n, err := s.renderImages(ctx, buf, imageSelection{ids: p.ids, conds: p.list.conds, args: p.list.args}, opts)
+	if err != nil {
+		return 0, false, err
+	}
+	if n != len(p.ids) {
+		s.imageLists.invalidate(p.key)
+		return 0, false, nil
+	}
+	return int64(p.total), true, nil
+}
+
+func (s *Server) listImagesFromCache(ctx context.Context, f *imageFilter, page, pageSize int, opts hydrateOptions) ([]imageDto, int64, bool, error) {
+	p, err := s.pickImages(ctx, f, page, pageSize)
+	if err != nil {
 		return nil, 0, false, err
 	}
-	total := len(list.ids)
-	offset := offsetOf(page, pageSize)
-	if total == 0 || offset >= total {
+	list, pick, total := p.list, p.ids, p.total
+	if len(pick) == 0 {
 		return []imageDto{}, int64(total), true, nil
-	}
-	var pick []int64
-	if f.orderBy == "Random" {
-		pick = randomSample(list.ids, min(pageSize, total-offset))
-	} else {
-		pick = list.ids[offset:min(offset+pageSize, total)]
 	}
 
 	b := &pgx.Batch{}
@@ -255,7 +290,7 @@ func (s *Server) listImagesFromCache(ctx context.Context, f *imageFilter, page, 
 		return nil, 0, false, err
 	}
 	if len(found) != len(pick) {
-		s.imageLists.invalidate(key)
+		s.imageLists.invalidate(p.key)
 		return nil, 0, false, nil
 	}
 	rows := make([]imageRow, len(pick))

@@ -10,6 +10,18 @@ export const SNIPPET_LANGUAGES: { id: SnippetLanguage; label: string }[] = [
     { id: 'python', label: 'Python' },
 ];
 
+export type ImageSnippet = 'url' | 'html' | 'markdown' | 'css' | 'curl';
+
+export const IMAGE_SNIPPETS: { id: ImageSnippet; label: string }[] = [
+    { id: 'url', label: 'URL' },
+    { id: 'html', label: 'HTML' },
+    { id: 'markdown', label: 'Markdown' },
+    { id: 'css', label: 'CSS' },
+    { id: 'curl', label: 'cURL' },
+];
+
+export type DirectSize = 'Original' | 'Preview' | 'Card';
+
 export function apiBaseUrl(): string {
     const base = getEnv('VITE_API_URL') || '/api';
     try {
@@ -43,6 +55,15 @@ export function apiUrl(path: string, params?: URLSearchParams): string {
     return `${apiBaseUrl()}${path}${query ? `?${query}` : ''}`;
 }
 
+const NOT_FOR_ONE_IMAGE = new Set(['page', 'pageSize', 'orderBy', 'size', 'cdn']);
+
+export function directImageUrl(params: Iterable<[string, string]>, size: DirectSize = 'Original', cdn = ''): string {
+    const out = new URLSearchParams([...params].filter(([key]) => !NOT_FOR_ONE_IMAGE.has(key)));
+    if (size !== 'Original') out.set('size', size);
+    if (cdn) out.set('cdn', cdn);
+    return apiUrl('/images/random', out);
+}
+
 const shellQuote = (value: string) => `'${value.replace(/'/g, `'\\''`)}'`;
 
 export function snippet(language: SnippetLanguage, url: string, needsAuth: boolean): string {
@@ -69,5 +90,23 @@ export function snippet(language: SnippetLanguage, url: string, needsAuth: boole
                 'data = res.json()',
                 'print(data)',
             ].join('\n');
+    }
+}
+
+const htmlEscape = (value: string) => value.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+const bracketEscape = (value: string) => value.replace(/[()]/g, (char) => (char === '(' ? '%28' : '%29'));
+
+export function imageSnippet(kind: ImageSnippet, url: string): string {
+    switch (kind) {
+        case 'url':
+            return url;
+        case 'html':
+            return `<img src="${htmlEscape(url)}" alt="Random anime illustration">`;
+        case 'markdown':
+            return `![Random anime illustration](${bracketEscape(url)})`;
+        case 'css':
+            return `background: url("${url}") center / cover;`;
+        case 'curl':
+            return `curl -fL ${shellQuote(url)} -o image`;
     }
 }

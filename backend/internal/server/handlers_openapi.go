@@ -25,26 +25,27 @@ const (
 type openAPICache struct {
 	mu      sync.Mutex
 	data    []byte
+	etag    string
 	modTime time.Time
 	size    int64
 }
 
-func (c *openAPICache) load(path string) ([]byte, error) {
+func (c *openAPICache) load(path string) ([]byte, string, error) {
 	st, err := os.Stat(path)
 	if err != nil {
-		return nil, err
+		return nil, "", err
 	}
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	if c.data != nil && st.ModTime().Equal(c.modTime) && st.Size() == c.size {
-		return c.data, nil
+		return c.data, c.etag, nil
 	}
 	data, err := os.ReadFile(path)
 	if err != nil {
-		return nil, err
+		return nil, "", err
 	}
-	c.data, c.modTime, c.size = data, st.ModTime(), st.Size()
-	return data, nil
+	c.data, c.etag, c.modTime, c.size = data, etagFor(data), st.ModTime(), st.Size()
+	return c.data, c.etag, nil
 }
 
 func (s *Server) handleOpenAPISpec(w http.ResponseWriter, r *http.Request) {
@@ -52,15 +53,18 @@ func (s *Server) handleOpenAPISpec(w http.ResponseWriter, r *http.Request) {
 	if path == "" {
 		path = "openapi.json"
 	}
-	data, err := s.openapi.load(path)
+	data, etag, err := s.openapi.load(path)
 	if err != nil {
 		NotFound(w, r, "OpenAPI specification not found.")
 		return
 	}
-	w.Header().Set("Content-Type", "application/json")
 	w.Header().Set("Cache-Control", "no-cache")
-	w.WriteHeader(http.StatusOK)
-	_, _ = w.Write(data)
+	w.Header().Set("ETag", etag)
+	if inm := r.Header.Get("If-None-Match"); inm != "" && etagMatches(inm, etag) {
+		w.WriteHeader(http.StatusNotModified)
+		return
+	}
+	writeJSONBody(w, http.StatusOK, data)
 }
 
 func (s *Server) scalarHTML() string {

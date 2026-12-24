@@ -1,52 +1,14 @@
-import axios, { AxiosError, InternalAxiosRequestConfig } from 'axios';
 import { authExpiredBus, globalErrorBus } from './eventBus';
 import { getEnv } from '../utils/env';
 import { ProblemDetails } from '../types';
 import { getStoredToken } from './tokenStorage';
+import { ApiError, ApiResponse, isAbort, isApiError, RequestConfig, send, serializeParams } from './http';
 
-declare module 'axios' {
-    export interface AxiosRequestConfig {
-        skipGlobalErrorHandler?: boolean;
-        skipAuth?: boolean;
-    }
-}
-
-const api = axios.create({
-    baseURL: getEnv('VITE_API_URL') || '/api',
-    headers: {
-        'Content-Type': 'application/json',
-        Accept: 'application/json',
-    },
-    timeout: 30_000,
-    withCredentials: false,
-    paramsSerializer: {
-        indexes: null,
-    },
-});
-
-const DEFAULT_TIMEOUT = 30_000;
-const UPLOAD_TIMEOUT = 10 * 60_000;
+const BASE_URL = (getEnv('VITE_API_URL') || '/api').replace(/\/+$/, '');
+const TIMEOUTS = { timeout: 30_000, uploadTimeout: 10 * 60_000 };
 const UNSAFE_PATH = /[?#\\]|(?:^|\/)(?:\.|%2e){1,2}(?:\/|$)/i;
 
-api.interceptors.request.use(
-    (config) => {
-        if (config.url && UNSAFE_PATH.test(config.url)) {
-            return Promise.reject(new AxiosError('Refused to call an unexpected API path', AxiosError.ERR_BAD_REQUEST, config));
-        }
-        const token = config.skipAuth ? null : getStoredToken();
-        if (token) {
-            config.headers.Authorization = `Bearer ${token}`;
-        }
-        if (typeof FormData !== 'undefined' && config.data instanceof FormData) {
-            config.headers.delete('Content-Type');
-            if (!config.timeout || config.timeout === DEFAULT_TIMEOUT) config.timeout = UPLOAD_TIMEOUT;
-        }
-        return config;
-    },
-    (error) => Promise.reject(error)
-);
-
-export function formatApiError(error: AxiosError<ProblemDetails>): { message: string; type: 'error' | 'warning' } {
+export function formatApiError(error: ApiError<ProblemDetails>): { message: string; type: 'error' | 'warning' } {
     let message = 'An unexpected error occurred';
     let type: 'error' | 'warning' = 'error';
 
@@ -73,9 +35,9 @@ export function formatApiError(error: AxiosError<ProblemDetails>): { message: st
         } else if (error.response.statusText) {
             message = `${status}: ${error.response.statusText}`;
         }
-    } else if (error.code === 'ECONNABORTED') {
+    } else if (error.code === 'timeout') {
         message = 'The request timed out. Please try again.';
-    } else if (error.request) {
+    } else if (error.code === 'network') {
         message = 'Server unreachable. Please check your internet connection.';
     }
 
@@ -84,42 +46,46 @@ export function formatApiError(error: AxiosError<ProblemDetails>): { message: st
 }
 
 export function httpStatus(error: unknown): number | undefined {
-    return axios.isAxiosError(error) ? error.response?.status : undefined;
+    return isApiError(error) ? error.response?.status : undefined;
 }
 
 export function showApiError(error: unknown) {
-    const { message, type } = axios.isAxiosError<ProblemDetails>(error)
+    const { message, type } = isApiError<ProblemDetails>(error)
         ? formatApiError(error)
         : { message: 'An unexpected error occurred', type: 'error' as const };
     globalErrorBus.emit({ message, type });
 }
 
-api.interceptors.response.use(
-    (response) => response,
-    (error: AxiosError<ProblemDetails>) => {
-        if (axios.isCancel(error)) {
-            return Promise.reject(error);
-        }
-        const config = error.config as (InternalAxiosRequestConfig & { skipGlobalErrorHandler?: boolean }) | undefined;
-
-        if (error.response?.status === 401) {
-            const current = getStoredToken();
-            if (current && config?.headers?.Authorization === `Bearer ${current}`) {
-                authExpiredBus.emit();
-            }
-            error.message = 'Your session has expired. Please log in again.';
-            return Promise.reject(error);
-        }
-
-        const { message } = formatApiError(error);
-        error.message = message;
-
-        if (!config?.skipGlobalErrorHandler) {
-            showApiError(error);
-        }
-
-        return Promise.reject(error);
+const report = (error: unknown, config: RequestConfig, token: string | null) => {
+    if (isAbort(error) || !isApiError<ProblemDetails>(error)) return;
+    if (error.response?.status === 401) {
+        if (token && token === getStoredToken()) authExpiredBus.emit();
+        error.message = 'Your session has expired. Please log in again.';
+        return;
     }
-);
+    error.message = formatApiError(error).message;
+    if (!config.skipGlobalErrorHandler) showApiError(error);
+};
+
+const request = async <T>(method: string, path: string, config: RequestConfig = {}): Promise<ApiResponse<T>> => {
+    const token = config.skipAuth ? null : getStoredToken();
+    try {
+        if (UNSAFE_PATH.test(path)) throw new ApiError('Refused to call an unexpected API path', 'request');
+        const query = serializeParams(config.params);
+        const headers = token ? { ...config.headers, Authorization: `Bearer ${token}` } : config.headers;
+        return await send<T>(`${BASE_URL}${path}${query ? `?${query}` : ''}`, method, { ...config, headers }, TIMEOUTS);
+    } catch (error) {
+        report(error, config, token);
+        throw error;
+    }
+};
+
+const api = {
+    get: <T = unknown>(path: string, config?: RequestConfig) => request<T>('GET', path, config),
+    delete: <T = unknown>(path: string, config?: RequestConfig) => request<T>('DELETE', path, config),
+    post: <T = unknown>(path: string, data?: unknown, config?: RequestConfig) => request<T>('POST', path, { ...config, data }),
+    put: <T = unknown>(path: string, data?: unknown, config?: RequestConfig) => request<T>('PUT', path, { ...config, data }),
+    patch: <T = unknown>(path: string, data?: unknown, config?: RequestConfig) => request<T>('PATCH', path, { ...config, data }),
+};
 
 export default api;

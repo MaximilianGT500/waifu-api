@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
-import { isAxiosError } from 'axios';
+import { isApiError } from '../../services/http';
 import { Loader2 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import api from '../../services/api';
@@ -9,7 +9,7 @@ import { safeRedirectPath } from '../../utils/safeUrl';
 import { ProblemDetails } from '../../types';
 
 function loginErrorMessage(error: unknown): string {
-  if (isAxiosError<ProblemDetails>(error)) {
+  if (isApiError<ProblemDetails>(error)) {
     const status = error.response?.status;
     const detail = error.response?.data?.detail;
     if (status === 403) return detail || 'Your account has been blacklisted.';

@@ -1,9 +1,10 @@
-import { useId, useState, KeyboardEvent } from 'react';
+import { useId, useState } from 'react';
 import { Check, Copy, ExternalLink as ExternalLinkIcon, FlaskConical, KeyRound } from 'lucide-react';
 import { Link } from 'react-router';
 import Modal from '../Modal';
 import ExternalLink from '../ExternalLink';
-import { apiUrl, snippet, SNIPPET_LANGUAGES, SnippetLanguage } from '../../utils/apiSnippets';
+import CodeTabs from '../CodeTabs';
+import { apiUrl, directImageUrl, imageSnippet, ImageSnippet, IMAGE_SNIPPETS, snippet, SNIPPET_LANGUAGES, SnippetLanguage } from '../../utils/apiSnippets';
 import { copyText } from '../../utils/clipboard';
 import { getEnv } from '../../utils/env';
 import { readLocal, writeLocal } from '../../utils/storage';
@@ -29,25 +30,20 @@ const ApiRequestDialog = ({ isOpen, onClose, path, params, needsAuth = false, de
     const { showNotification } = useNotification();
     const [language, setLanguage] = useState<SnippetLanguage>(readLanguage);
     const [copied, setCopied] = useState(false);
-    const tabsId = useId();
-    const url = apiUrl(path, params);
-    const code = snippet(language, url, needsAuth);
+    const [wantsImage, setWantsImage] = useState(false);
+    const [imageLanguage, setImageLanguage] = useState<ImageSnippet>('html');
+    const panelId = useId();
+    const canLink = !needsAuth && path === '/images';
+    const direct = canLink && wantsImage;
+    const url = direct ? directImageUrl(params ?? []) : apiUrl(path, params);
+    const code = direct ? imageSnippet(imageLanguage, url) : snippet(language, url, needsAuth);
+    const playgroundQuery = new URLSearchParams([...(params ?? []), ...(direct ? [['answer', 'image']] : [])]).toString();
     const docsUrl = getEnv('VITE_DOCS_URL');
 
     const choose = (next: SnippetLanguage) => {
         setLanguage(next);
         setCopied(false);
         writeLocal(LANGUAGE_KEY, next);
-    };
-
-    const onTabKeyDown = (e: KeyboardEvent<HTMLButtonElement>) => {
-        if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
-        e.preventDefault();
-        const index = SNIPPET_LANGUAGES.findIndex((l) => l.id === language);
-        const step = e.key === 'ArrowRight' ? 1 : -1;
-        const next = SNIPPET_LANGUAGES[(index + step + SNIPPET_LANGUAGES.length) % SNIPPET_LANGUAGES.length];
-        choose(next.id);
-        document.getElementById(`${tabsId}-${next.id}`)?.focus();
     };
 
     const copy = async () => {
@@ -62,30 +58,30 @@ const ApiRequestDialog = ({ isOpen, onClose, path, params, needsAuth = false, de
 
     return (
         <Modal isOpen={isOpen} onClose={onClose} title="Use this in the API" maxWidth="max-w-2xl">
+            {canLink && (
+                <CodeTabs
+                    label="Answer"
+                    panelId={panelId}
+                    value={direct ? 'image' : 'json'}
+                    options={[{ id: 'json', label: 'JSON' }, { id: 'image', label: 'Image link' }]}
+                    onChange={(value) => { setWantsImage(value === 'image'); setCopied(false); }}
+                    className="mb-4 bg-sleeve"
+                />
+            )}
+
             <p className="text-sm text-muted-foreground">
-                {description ?? 'The same request the page just made, ready for your code.'}
+                {direct
+                    ? 'An address that shows a random image from these results, a new one with every request.'
+                    : description ?? 'The same request the page just made, ready for your code.'}
             </p>
 
-            <div role="tablist" aria-label="Snippet language" className="mt-5 inline-flex flex-wrap gap-1 rounded-full bg-sleeve p-1">
-                {SNIPPET_LANGUAGES.map(({ id, label }) => (
-                    <button
-                        key={id}
-                        id={`${tabsId}-${id}`}
-                        type="button"
-                        role="tab"
-                        aria-selected={language === id}
-                        aria-controls={`${tabsId}-panel`}
-                        tabIndex={language === id ? 0 : -1}
-                        onClick={() => choose(id)}
-                        onKeyDown={onTabKeyDown}
-                        className={`rounded-full px-3.5 py-1.5 text-[0.8125rem] font-bold transition-colors ${language === id ? 'bg-card text-foreground shadow-card' : 'text-muted-foreground hover:text-foreground'}`}
-                    >
-                        {label}
-                    </button>
-                ))}
+            <div className="mt-5">
+                {direct
+                    ? <CodeTabs label="Snippet format" panelId={panelId} value={imageLanguage} options={IMAGE_SNIPPETS} onChange={(next) => { setImageLanguage(next); setCopied(false); }} className="bg-sleeve" />
+                    : <CodeTabs label="Snippet language" panelId={panelId} value={language} options={SNIPPET_LANGUAGES} onChange={choose} className="bg-sleeve" />}
             </div>
 
-            <div id={`${tabsId}-panel`} role="tabpanel" aria-labelledby={`${tabsId}-${language}`} className="relative mt-3">
+            <div id={panelId} role="tabpanel" aria-label="Snippet" className="relative mt-3">
                 <pre className="max-h-72 overflow-auto rounded-[var(--radius-control)] bg-zinc-950 p-4 pr-14 font-mono text-[0.8125rem] leading-6 text-zinc-100 dark:ring-1 dark:ring-white/8">
                     <code className="whitespace-pre-wrap break-all">{code}</code>
                 </pre>
@@ -114,11 +110,11 @@ const ApiRequestDialog = ({ isOpen, onClose, path, params, needsAuth = false, de
             <div className="mt-5 flex flex-wrap items-center gap-2">
                 {!needsAuth && (
                     <a href={url} target="_blank" rel="noopener noreferrer" className="btn btn-secondary btn-sm">
-                        <ExternalLinkIcon size={14} aria-hidden="true" /> Open the JSON
+                        <ExternalLinkIcon size={14} aria-hidden="true" /> {direct ? 'Open an image' : 'Open the JSON'}
                     </a>
                 )}
-                {!needsAuth && path === '/images' && (
-                    <Link to={`/playground${params?.toString() ? `?${params.toString()}` : ''}`} onClick={onClose} className="btn btn-secondary btn-sm">
+                {canLink && (
+                    <Link to={`/playground?${playgroundQuery}`} onClick={onClose} className="btn btn-secondary btn-sm">
                         <FlaskConical size={14} aria-hidden="true" /> Try it in the playground
                     </Link>
                 )}

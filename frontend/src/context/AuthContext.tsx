@@ -1,6 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { isAxiosError } from 'axios';
+import { isApiError } from '../services/http';
 import { ProblemDetails, Role, User } from '../types';
 import { useUser } from '../hooks/useUser';
 import { authExpiredBus, globalErrorBus } from '../services/eventBus';
@@ -48,8 +48,8 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
   const isLoading = !!token && userLoading;
 
-  const userErrorStatus = isAxiosError(userError) ? userError.response?.status : undefined;
-  const banned = isAxiosError(userError) && isBanResponse(userError.response?.status, userError.response?.data);
+  const userErrorStatus = isApiError(userError) ? userError.response?.status : undefined;
+  const banned = isApiError(userError) && isBanResponse(userError.response?.status, userError.response?.data);
   const sessionError = !!token && !user && !!userError && userErrorStatus !== 401 && !banned;
   const [sessionEndedAt, setSessionEndedAt] = useState<number | null>(null);
   const retrySession = useCallback(() => {
@@ -95,7 +95,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   useEffect(() => authExpiredBus.subscribe(() => expireSession()), [expireSession]);
 
   useEffect(() => {
-    if (!userError || !isAxiosError<ProblemDetails>(userError)) return;
+    if (!userError || !isApiError<ProblemDetails>(userError)) return;
     const status = userError.response?.status;
     if (status === 401) expireSession();
     else if (isBanResponse(status, userError.response?.data)) {
