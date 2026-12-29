@@ -60,7 +60,7 @@ func newLimiterStore(name string, rpm, burst, maxEntries int) *limiterStore {
 
 type limitResult struct {
 	allowed    bool
-	remaining  int
+	remaining  int64
 	retryAfter time.Duration
 }
 
@@ -100,7 +100,7 @@ func (ls *limiterStore) takeLocked(key string, now time.Time) limitResult {
 		if rem < 0 {
 			rem = 0
 		}
-		return limitResult{allowed: true, remaining: rem}
+		return limitResult{allowed: true, remaining: int64(rem)}
 	}
 	res := lim.ReserveN(now, 1)
 	delay := res.DelayFrom(now)
@@ -190,7 +190,7 @@ func (s *Server) rateLimitMiddleware(next http.Handler) http.Handler {
 			writeRateLimited(w, r, res)
 			return
 		}
-		w.Header().Set("X-RateLimit-Remaining", strconv.Itoa(res.remaining))
+		w.Header().Set("X-RateLimit-Remaining", strconv.FormatInt(res.remaining, 10))
 		next.ServeHTTP(w, r)
 	})
 }

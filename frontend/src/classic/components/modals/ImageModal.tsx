@@ -5,6 +5,7 @@ import SearchableSelect, { Option } from '../SearchableSelect';
 import api from '../../../services/api';
 import TagModal from './TagModal';
 import ArtistModal from './ArtistModal';
+import { useLocalImage } from '../../../hooks/useLocalImage';
 import { useMetadata } from '../../../hooks/useMetadata';
 import { Dropdown, DropdownTrigger, DropdownItem } from '../Dropdown';
 import { Check, Clock, ChevronDown, Trash2, Upload, Loader2, GitPullRequest, X } from 'lucide-react';
@@ -35,7 +36,7 @@ const ImageModal = ({ isOpen, onClose, initialData, onSubmit, onDelete, suggestC
     const [selectedUser, setSelectedUser] = useState<Option | null>(null);
     const [reviewStatus, setReviewStatus] = useState<ReviewStatus>(ReviewStatus.Pending);
     const [selectedFile, setSelectedFile] = useState<File | null>(null);
-    const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+    const previewRef = useLocalImage(selectedFile);
     const [reason, setReason] = useState('');
     const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -65,7 +66,6 @@ const ImageModal = ({ isOpen, onClose, initialData, onSubmit, onDelete, suggestC
             setSelectedArtists(initialData.artists ? initialData.artists.map(a => ({ id: a.id, name: a.name, reviewStatus: a.reviewStatus })) : []);
             setReviewStatus(initialData.reviewStatus ?? ReviewStatus.Pending);
             setSelectedFile(null);
-            setPreviewUrl(null);
             setReason('');
             setIsSubmitting(false);
 
@@ -89,7 +89,6 @@ const ImageModal = ({ isOpen, onClose, initialData, onSubmit, onDelete, suggestC
             setSelectedUser(null);
             setReviewStatus(ReviewStatus.Pending);
             setSelectedFile(null);
-            setPreviewUrl(null);
             setReason('');
             setIsSubmitting(false);
         }
@@ -104,16 +103,6 @@ const ImageModal = ({ isOpen, onClose, initialData, onSubmit, onDelete, suggestC
         hasInitialized.current = true;
         initialize();
     }, [isOpen]);
-
-    useEffect(() => {
-        if (selectedFile) {
-            const url = URL.createObjectURL(selectedFile);
-            setPreviewUrl(url);
-            return () => URL.revokeObjectURL(url);
-        } else {
-            setPreviewUrl(null);
-        }
-    }, [selectedFile]);
 
     const loadUsers = async (query: string, page: number = 1) => {
         const { data } = await api.get<PaginatedList<User>>('/users', { params: { name: query, pageSize: usersPageSize, page } });
@@ -262,9 +251,9 @@ const ImageModal = ({ isOpen, onClose, initialData, onSubmit, onDelete, suggestC
                             <div className="relative">
                                 <label className="group block h-48 w-full cursor-pointer overflow-hidden rounded-xl border-2 border-dashed border-input transition-colors hover:border-brand/60 focus-within:ring-4 focus-within:ring-brand/25">
                                     <span className="sr-only">Replace the file</span>
-                                    {previewUrl ? (
+                                    {selectedFile ? (
                                         <div className="relative w-full h-full">
-                                            <img src={previewUrl} className="size-full object-contain" alt="Preview of the new file" />
+                                            <img ref={previewRef} className="size-full object-contain" alt="Preview of the new file" />
                                             <div className="absolute inset-0 flex items-center justify-center bg-zinc-950/60 font-medium text-white opacity-0 transition-opacity group-hover:opacity-100">
                                                 Click to change
                                             </div>

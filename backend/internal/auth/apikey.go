@@ -8,15 +8,15 @@ import (
 	"strings"
 )
 
-func GenerateAPIKey() (string, error) {
+func NewAPIKey() (key, hash string, err error) {
 	buf := make([]byte, 32)
 	if _, err := rand.Read(buf); err != nil {
-		return "", err
+		return "", "", err
 	}
-	s := base64.RawStdEncoding.EncodeToString(buf)
-	s = strings.ReplaceAll(s, "+", "")
-	s = strings.ReplaceAll(s, "/", "")
-	return s, nil
+	key = base64.RawStdEncoding.EncodeToString(buf)
+	key = strings.ReplaceAll(key, "+", "")
+	key = strings.ReplaceAll(key, "/", "")
+	return key, HashAPIKey(key), nil
 }
 
 func HashAPIKey(rawKey string) string {

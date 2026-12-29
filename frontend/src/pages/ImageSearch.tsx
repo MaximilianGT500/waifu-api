@@ -10,6 +10,7 @@ import { firstImageFile } from '../utils/imageFile';
 import { imageAltText } from '../utils/share';
 import { shrinkForSearch } from '../utils/shrinkImage';
 import { safeColor } from '../utils/color';
+import { useLocalImage } from '../hooks/useLocalImage';
 import { useNsfwConsent } from '../hooks/useNsfwConsent';
 import { MetaTags } from '../hooks/useMetaTags';
 
@@ -19,13 +20,13 @@ const ImageSearch = () => {
     const { hasConsent } = useNsfwConsent(false);
     const inputRef = useRef<HTMLInputElement>(null);
     const request = useRef<AbortController | null>(null);
-    const [preview, setPreview] = useState<string | null>(null);
+    const [picture, setPicture] = useState<File | null>(null);
+    const pictureRef = useLocalImage(picture);
     const [busy, setBusy] = useState(false);
     const [dragging, setDragging] = useState(false);
     const [result, setResult] = useState<ImageSearchResult | null>(null);
     const [error, setError] = useState('');
 
-    useEffect(() => () => { if (preview) URL.revokeObjectURL(preview); }, [preview]);
     useEffect(() => () => request.current?.abort(), []);
 
     const search = async (file: File | null) => {
@@ -37,7 +38,7 @@ const ImageSearch = () => {
         request.current?.abort();
         const controller = new AbortController();
         request.current = controller;
-        setPreview(URL.createObjectURL(file));
+        setPicture(file);
         setResult(null);
         setError('');
         setBusy(true);
@@ -94,11 +95,11 @@ const ImageSearch = () => {
                     onDrop={onDrop}
                     className={`rounded-[1.25rem] border-2 border-dashed p-5 text-center transition-colors ${dragging ? 'border-brand bg-brand-soft' : 'border-input/40 bg-sleeve'}`}
                 >
-                    {preview
-                        ? <img src={preview} alt="What you are searching for" className="mx-auto max-h-72 rounded-xl object-contain shadow-card" />
+                    {picture
+                        ? <img ref={pictureRef} alt="What you are searching for" className="mx-auto max-h-72 rounded-xl object-contain shadow-card" />
                         : <span className="mx-auto grid size-14 place-items-center rounded-full bg-card text-muted-foreground shadow-card" aria-hidden="true"><ImageUp size={24} /></span>}
                     <button type="button" onClick={() => inputRef.current?.click()} disabled={busy} className="btn btn-primary mt-5">
-                        {busy ? <Loader2 size={16} className="animate-spin" aria-hidden="true" /> : <ImageUp size={16} aria-hidden="true" />} {busy ? 'Searching…' : preview ? 'Choose another picture' : 'Choose a picture'}
+                        {busy ? <Loader2 size={16} className="animate-spin" aria-hidden="true" /> : <ImageUp size={16} aria-hidden="true" />} {busy ? 'Searching…' : picture ? 'Choose another picture' : 'Choose a picture'}
                     </button>
                     <input ref={inputRef} type="file" accept="image/jpeg,image/png,image/gif,image/webp" className="sr-only" tabIndex={-1} aria-label="Picture to search for" onChange={(e: ChangeEvent<HTMLInputElement>) => { void search(firstImageFile(e.target.files)); e.target.value = ''; }} />
                     <p className="mt-3 text-sm text-muted-foreground">You can also drop it here or paste it. The picture is only compared, never stored.</p>

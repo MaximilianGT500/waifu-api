@@ -77,7 +77,7 @@ func (s *Server) handleCreateReport(w http.ResponseWriter, r *http.Request) {
 		if !canSeeContent(ident, reviewStatus, uploaderID) {
 			return errNotFound(fmt.Sprintf("Image with ID %d not found.", req.ImageID))
 		}
-		if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext('reports'), $1::int)`, int32(ident.UserID)); err != nil {
+		if err := lockForUser(ctx, tx, "reports", ident.UserID); err != nil {
 			return err
 		}
 		var existing bool

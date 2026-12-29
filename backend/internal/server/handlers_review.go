@@ -408,7 +408,7 @@ func (s *Server) checkPendingSubmissions(ctx context.Context, tx pgx.Tx, userID 
 	if limit <= 0 {
 		return nil
 	}
-	if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext('review-submissions'), $1::int)`, int32(userID)); err != nil {
+	if err := lockForUser(ctx, tx, "review-submissions", userID); err != nil {
 		return err
 	}
 	var pending int64
@@ -487,7 +487,7 @@ func (s *Server) handleCreateReviewTask(w http.ResponseWriter, r *http.Request) 
 
 	var taskID int64
 	err = pgx.BeginFunc(ctx, s.db, func(tx pgx.Tx) error {
-		if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext('review-edits'), $1::int)`, int32(ident.UserID)); err != nil {
+		if err := lockForUser(ctx, tx, "review-edits", ident.UserID); err != nil {
 			return err
 		}
 		if s.cfg.Review.MaxOpenEditsPerUser > 0 && !autoApply {

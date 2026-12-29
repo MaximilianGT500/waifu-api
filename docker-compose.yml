@@ -3,12 +3,12 @@
 name: waifu-api
 services:
   backend:
-    image: ${IMAGE_PREFIX:-ghcr.io/maximiliangt500/waifu-api}-backend:${VERSION:-11.0.0}
+    image: ${IMAGE_PREFIX:-ghcr.io/maximiliangt500/waifu-api}-backend:${VERSION:-11.0.1}
     build:
       context: .
       dockerfile: backend/Dockerfile
       args:
-        VERSION: ${VERSION:-11.0.0}
+        VERSION: ${VERSION:-11.0.1}
     env_file:
       - .env
     environment:
@@ -52,7 +52,7 @@ services:
   # Load balancer for the API instances; the only published API port. It is also the trust boundary for client
   # addresses: deploy/gateway/entrypoint.sh turns TRUSTED_PROXIES and REAL_IP_HEADER into nginx real-IP rules.
   gateway:
-    image: ${IMAGE_PREFIX:-ghcr.io/maximiliangt500/waifu-api}-gateway:${VERSION:-11.0.0}
+    image: ${IMAGE_PREFIX:-ghcr.io/maximiliangt500/waifu-api}-gateway:${VERSION:-11.0.1}
     build:
       context: ./deploy/gateway
     environment:
@@ -129,7 +129,7 @@ services:
       - data
 
   frontend:
-    image: ${IMAGE_PREFIX:-ghcr.io/maximiliangt500/waifu-api}-frontend:${VERSION:-11.0.0}
+    image: ${IMAGE_PREFIX:-ghcr.io/maximiliangt500/waifu-api}-frontend:${VERSION:-11.0.1}
     build:
       context: ./frontend
     environment:
@@ -171,7 +171,7 @@ services:
       - web
 
   docs:
-    image: ${IMAGE_PREFIX:-ghcr.io/maximiliangt500/waifu-api}-docs:${VERSION:-11.0.0}
+    image: ${IMAGE_PREFIX:-ghcr.io/maximiliangt500/waifu-api}-docs:${VERSION:-11.0.1}
     build:
       context: .
       dockerfile: docs/Dockerfile

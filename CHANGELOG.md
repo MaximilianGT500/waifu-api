@@ -1,5 +1,32 @@
 # Changelog
 
+## 11.0.1 — Security update · 2026-12-29
+
+Closes all findings of the code and image scans. There are no new features and no changes to the database.
+
+### Upgrade
+
+- Update all four images. The settings and `docker-compose.yml` need no change.
+- The API image has no shell any more, so `docker compose exec backend sh` does not work. `docker compose run --rm backend migrate` and the other commands do.
+- Somebody who is in the middle of logging in during the update has to start the login again.
+
+### Security
+
+- **Images:** the website, documentation and gateway images install the current Alpine packages when they are built. The base images still came with known vulnerabilities in BusyBox. Building them needs access to the Alpine package mirror; three attempts are made.
+- **API image:** contains nothing but the API and the CA certificates. The vulnerable BusyBox and OpenSSL packages are gone, and so is everything else that would need updates.
+- The preview of a file you choose is limited to pictures and never shows SVG files.
+- A pending login is stored as an entry of its own and deleted when it is used. Logins started in several tabs at once no longer overwrite each other.
+
+### Fixed
+
+- `POSTGRES_MAX_CONNS` above 2,147,483,647 no longer wraps around to a wrong pool size.
+- The locks that enforce limits per user (albums, API keys, reports, submissions, follows) use the complete user number.
+- Filter chips replace every `..` of a range, not only the first.
+
+### Changed
+
+- The checks use Go 1.27.5. They still ran with 1.27.0, which has known vulnerabilities, and the weekly scan failed because of it.
+
 ## 11.0.0 — Trading cards · 2026-12-29
 
 The gallery becomes a game. Open packs, complete sets, trade with others and decide in the arena which image wins. Also new: search with a picture, follow tags and artists, and share an album with a link.

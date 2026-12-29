@@ -156,7 +156,7 @@ func (s *Server) setFollow(ctx context.Context, kind followKind, userID, id int6
 	}
 	missing := errNotFound(fmt.Sprintf("%s with ID %d not found.", kind.name, id))
 	err := pgx.BeginFunc(ctx, s.db, func(tx pgx.Tx) error {
-		if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext('follows'), $1::int)`, int32(userID)); err != nil {
+		if err := lockForUser(ctx, tx, "follows", userID); err != nil {
 			return err
 		}
 		var exists bool

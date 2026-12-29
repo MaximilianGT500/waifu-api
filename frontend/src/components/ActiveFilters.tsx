@@ -50,7 +50,7 @@ const describeRange = (value: string) => {
     if (!match) return value;
     const [, op, rest] = match;
     const symbol = op === '>=' ? '≥' : op === '<=' ? '≤' : op ?? '';
-    return `${symbol}${symbol ? ' ' : ''}${rest.replace('..', '–')}`;
+    return `${symbol}${symbol ? ' ' : ''}${rest.replaceAll('..', '–')}`;
 };
 
 const ActiveFilters = ({ searchParams, setSearchParams, totalCount, isLoading = false, onSave }: ActiveFiltersProps) => {

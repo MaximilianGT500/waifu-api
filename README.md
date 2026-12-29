@@ -463,10 +463,11 @@ users, `mine=true`.
 - CORS restricted to `FRONTEND_URL` (+ `CORS_EXTRA_ORIGINS`); `CORS_ALLOW_ALL=true` opens it completely.
 - Containers: non-root API user, read-only root filesystems for the API, gateway and Valkey,
   `no-new-privileges`, separate networks (PostgreSQL and Valkey only reachable from the API instances, no internet
-  access; frontend and docs cannot reach the API containers), current base images (Go 1.27, Alpine 3.24, Node 26,
-  nginx stable); npm packages are installed with `--ignore-scripts`. The backend's runtime image downloads no
-  packages: the CA bundle comes with the Alpine base image and the time zone data is compiled into the binary, so a
-  slow or unreachable Alpine mirror cannot break the build.
+  access; frontend and docs cannot reach the API containers), current base images (Go 1.27, Node 26, nginx stable);
+  npm packages are installed with `--ignore-scripts`. The backend's image is built from scratch: it holds the static
+  binary with its time zone data, the CA bundle and the OpenAPI file, no shell and no packages. The nginx images
+  install the current Alpine packages on every build, because fixes often reach the package mirror before the base
+  image.
 - CI: third-party actions pinned to commit SHAs (kept current by Dependabot), least-privilege permissions; image
   tags `latest`, `X` and `X.Y` move only with releases (never backwards); images carry a signed statement of origin and
   a list of their contents (see [SECURITY.md](SECURITY.md)).

@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"errors"
+	"slices"
 	"sort"
 	"strconv"
 	"time"
@@ -155,12 +156,7 @@ func appendCDNURLFields(base []byte, urls map[string]string) ([]byte, error) {
 		return nil, err
 	}
 
-	out := make([]byte, 0, len(base)+fields.Len()+1)
-	out = append(out, base[:urlValueEnd]...)
-	out = append(out, ',')
-	out = append(out, fields.Bytes()...)
-	out = append(out, base[urlValueEnd:]...)
-	return out, nil
+	return slices.Concat(base[:urlValueEnd], []byte{','}, fields.Bytes(), base[urlValueEnd:]), nil
 }
 
 func jsonStringEnd(data []byte, start int) (int, error) {

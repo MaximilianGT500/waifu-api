@@ -1,9 +1,11 @@
 const TOKEN_KEY = 'token';
 const REDIRECT_KEY = 'auth_redirect';
-const STATE_KEY = 'oauth_states';
+const STATE_PREFIX = 'login_state:';
+const OLD_STATE_KEY = 'oauth_states';
 const LEGACY_STATE_KEY = 'oauth_state';
 const STATE_TTL_MS = 10 * 60_000;
 const MAX_STATES = 5;
+const STATE_FORMAT = /^[0-9a-f]{64}$/;
 
 function isPlausibleJwt(token: string): boolean {
     return token.length < 4096 && /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]*$/.test(token);
@@ -58,34 +60,17 @@ export function decodeJwtPayload(token: string): Record<string, unknown> | null 
     }
 }
 
-type PendingState = { v: string; t: number };
+const isFresh = (startedAt: number, now: number) => startedAt > 0 && startedAt <= now && now - startedAt < STATE_TTL_MS;
 
-function readStates(now: number): PendingState[] {
-    try {
-        const parsed: unknown = JSON.parse(localStorage.getItem(STATE_KEY) || '[]');
-        if (!Array.isArray(parsed)) return [];
-        return parsed.filter(
-            (s): s is PendingState =>
-                !!s && typeof s.v === 'string' && typeof s.t === 'number' && s.t <= now && now - s.t < STATE_TTL_MS
-        );
-    } catch {
-        return [];
+function pendingLogins(now: number) {
+    const logins: { key: string; startedAt: number }[] = [];
+    for (const key of Object.keys(localStorage)) {
+        if (!key.startsWith(STATE_PREFIX)) continue;
+        const startedAt = Number(localStorage.getItem(key));
+        if (isFresh(startedAt, now)) logins.push({ key, startedAt });
+        else localStorage.removeItem(key);
     }
-}
-
-function writeStates(states: PendingState[]) {
-    try {
-        if (states.length > 0) localStorage.setItem(STATE_KEY, JSON.stringify(states));
-        else localStorage.removeItem(STATE_KEY);
-    } catch {
-    }
-}
-
-function constantTimeEqual(a: string, b: string): boolean {
-    if (a.length !== b.length) return false;
-    let diff = 0;
-    for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
-    return diff === 0;
+    return logins.toSorted((a, b) => a.startedAt - b.startedAt);
 }
 
 export function createOAuthState(): string | null {
@@ -93,17 +78,25 @@ export function createOAuthState(): string | null {
     crypto.getRandomValues(bytes);
     const state = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
     const now = Date.now();
-    writeStates([...readStates(now).slice(-(MAX_STATES - 1)), { v: state, t: now }]);
-    return readStates(now).some((s) => s.v === state) ? state : null;
+    try {
+        localStorage.removeItem(OLD_STATE_KEY);
+        for (const { key } of pendingLogins(now).slice(0, -(MAX_STATES - 1))) localStorage.removeItem(key);
+        localStorage.setItem(STATE_PREFIX + state, String(now));
+        return localStorage.getItem(STATE_PREFIX + state) ? state : null;
+    } catch {
+        return null;
+    }
 }
 
 export function consumeOAuthState(state: string | null): boolean {
-    const now = Date.now();
-    const states = readStates(now);
-    const match = state ? states.findIndex((s) => constantTimeEqual(s.v, state)) : -1;
-    if (match >= 0) states.splice(match, 1);
-    writeStates(states);
-    return match >= 0;
+    if (!state || !STATE_FORMAT.test(state)) return false;
+    try {
+        const startedAt = Number(localStorage.getItem(STATE_PREFIX + state));
+        localStorage.removeItem(STATE_PREFIX + state);
+        return isFresh(startedAt, Date.now());
+    } catch {
+        return false;
+    }
 }
 
 export function storeRedirect(path: string) {

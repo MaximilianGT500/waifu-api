@@ -100,7 +100,7 @@ func (l *rateLimiter) takeRemote(ctx context.Context, key string) (limitResult, 
 		return limitResult{}, errors.New("unexpected rate limit reply")
 	}
 	if allowed == 1 {
-		return limitResult{allowed: true, remaining: int(max(remaining, 0))}, nil
+		return limitResult{allowed: true, remaining: max(remaining, 0)}, nil
 	}
 	wait := time.Duration(waitMicros) * time.Microsecond
 	if wait <= 0 {

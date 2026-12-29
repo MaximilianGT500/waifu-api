@@ -8,6 +8,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/waifu-im/waifu-api/backend/internal/db"
@@ -58,6 +59,11 @@ func (sl *lockSlot) release() {
 			sl.conn.Release()
 		}
 	})
+}
+
+func lockForUser(ctx context.Context, tx pgx.Tx, class string, userID int64) error {
+	_, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended($1, $2))`, class, userID)
+	return err
 }
 
 func (sl *lockSlot) advisory(ctx context.Context, id int64) (func(), error) {

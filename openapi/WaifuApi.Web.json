@@ -3,7 +3,7 @@
   "info": {
     "title": "Waifu API",
     "description": "The API for your Waifu content. Access thousands of categorized anime illustrations via our robust REST API or browse freely.",
-    "version": "11.0.0",
+    "version": "11.0.1",
     "contact": {
       "email": "support@lunoxia.de"
     }

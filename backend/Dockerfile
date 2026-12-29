@@ -4,6 +4,9 @@ WORKDIR /src
 COPY backend/go.mod backend/go.sum ./
 RUN --mount=type=cache,target=/go/pkg/mod go mod download
 COPY backend/ ./
+RUN mkdir -p /out/tmp /out/etc/ssl/certs \
+ && chmod 1777 /out/tmp \
+ && cp /etc/ssl/certs/ca-certificates.crt /out/etc/ssl/certs/
 ARG TARGETOS TARGETARCH
 ARG VERSION=dev
 ARG REVISION=
@@ -15,11 +18,11 @@ RUN --mount=type=cache,target=/go/pkg/mod \
         -X github.com/waifu-im/waifu-api/backend/internal/buildinfo.version=$VERSION \
         -X github.com/waifu-im/waifu-api/backend/internal/buildinfo.commit=$REVISION \
         -X github.com/waifu-im/waifu-api/backend/internal/buildinfo.date=$CREATED" \
-      -o /out/server ./cmd/server
+      -o /out/app/server ./cmd/server
 
-FROM alpine:3.24
+FROM scratch
 WORKDIR /app
-COPY --from=build /out/server /app/server
+COPY --from=build /out/ /
 COPY openapi/WaifuApi.Web.json /app/openapi.json
 USER 10001:10001
 EXPOSE 8080

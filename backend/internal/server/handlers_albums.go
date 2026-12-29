@@ -201,7 +201,7 @@ func (s *Server) ensureDefaultAlbum(ctx context.Context, userID int64) (int64, e
 		return 0, err
 	}
 	err = pgx.BeginFunc(ctx, s.db, func(tx pgx.Tx) error {
-		if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext('default-album'), $1::int)`, int32(userID)); err != nil {
+		if err := lockForUser(ctx, tx, "default-album", userID); err != nil {
 			return err
 		}
 		err := tx.QueryRow(ctx, `SELECT "Id" FROM "Albums" WHERE "UserId" = $1 AND "IsDefault" ORDER BY "Id" LIMIT 1`, userID).Scan(&id)
@@ -354,7 +354,7 @@ func (s *Server) handleCreateAlbum(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	var a albumDto
 	err := pgx.BeginFunc(ctx, s.db, func(tx pgx.Tx) error {
-		if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext('albums'), $1::int)`, int32(userID)); err != nil {
+		if err := lockForUser(ctx, tx, "albums", userID); err != nil {
 			return err
 		}
 		var count int

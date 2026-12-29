@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"math"
 	"strconv"
 	"time"
 
@@ -25,20 +26,31 @@ type Options struct {
 	KeepAlive        bool
 }
 
+func poolSize(n int) int32 {
+	switch {
+	case n > math.MaxInt32:
+		return math.MaxInt32
+	case n < 0:
+		return 0
+	default:
+		return int32(n)
+	}
+}
+
 func Connect(ctx context.Context, url string, opts Options) (*Pool, error) {
 	cfg, err := pgxpool.ParseConfig(url)
 	if err != nil {
 		return nil, err
 	}
-	maxConns := opts.MaxConns
-	if maxConns <= 0 {
-		maxConns = 20
+	cfg.MaxConns = poolSize(opts.MaxConns)
+	if cfg.MaxConns == 0 {
+		cfg.MaxConns = 20
 	}
-	cfg.MaxConns = int32(maxConns)
-	cfg.MinConns = int32(min(max(opts.MinConns, 0), maxConns))
+	cfg.MinConns = poolSize(opts.MinConns)
 	if opts.MinConns == 0 {
-		cfg.MinConns = min(2, int32(maxConns))
+		cfg.MinConns = 2
 	}
+	cfg.MinConns = min(cfg.MinConns, cfg.MaxConns)
 	cfg.MaxConnLifetime = 30 * time.Minute
 	cfg.MaxConnIdleTime = 5 * time.Minute
 	cfg.HealthCheckPeriod = 30 * time.Second

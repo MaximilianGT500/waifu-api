@@ -2,6 +2,8 @@ module github.com/waifu-im/waifu-api/backend
 
 go 1.27.0
 
+toolchain go1.27.5
+
 require (
 	github.com/aws/aws-sdk-go-v2 v1.51.2
 	github.com/aws/aws-sdk-go-v2/credentials v1.22.3

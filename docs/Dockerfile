@@ -15,6 +15,8 @@ ENV DOCS_URL=https://docs.waifu-api.invalid \
 RUN npm run gen-api-docs && npm run build && sed -i 's/\r$//' docker-config.sh nginx.conf
 
 FROM nginx:stable-alpine
+ARG REVISION CREATED
+RUN for try in 1 2 3; do apk upgrade --no-cache && exit 0; sleep 5; done; exit 1
 COPY --from=build /app/docs/nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=build --chmod=755 /app/docs/docker-config.sh /docker-entrypoint.d/40-docs-config.sh
 COPY --from=build /app/docs/build /usr/share/nginx/html

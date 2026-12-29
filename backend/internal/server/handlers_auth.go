@@ -224,7 +224,7 @@ func (s *Server) handleCreateAPIKey(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	rawKey, err := auth.GenerateAPIKey()
+	key, hash, err := auth.NewAPIKey()
 	if err != nil {
 		InternalError(w, r, s.log, err)
 		return
@@ -234,9 +234,9 @@ func (s *Server) handleCreateAPIKey(w http.ResponseWriter, r *http.Request) {
 	dto.Description = req.Description
 	dto.UserID = ident.UserID
 	dto.ExpirationDate = req.ExpirationDate
-	dto.Key = rawKey
+	dto.Key = key
 	err = pgx.BeginFunc(ctx, s.db, func(tx pgx.Tx) error {
-		if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext('api-keys'), $1::int)`, int32(ident.UserID)); err != nil {
+		if err := lockForUser(ctx, tx, "api-keys", ident.UserID); err != nil {
 			return err
 		}
 		var count int
@@ -250,7 +250,7 @@ func (s *Server) handleCreateAPIKey(w http.ResponseWriter, r *http.Request) {
 			INSERT INTO "ApiKeys" ("KeyHash","Description","CreatedAt","ExpirationDate","UserId")
 			VALUES ($1,$2,now(),$3,$4)
 			RETURNING "Id","CreatedAt"`,
-			auth.HashAPIKey(rawKey), dto.Description, dto.ExpirationDate, ident.UserID).
+			hash, dto.Description, dto.ExpirationDate, ident.UserID).
 			Scan(&dto.ID, &dto.CreatedAt)
 	})
 	if err != nil {
