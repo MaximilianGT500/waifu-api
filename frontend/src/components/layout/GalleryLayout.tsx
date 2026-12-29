@@ -1,5 +1,5 @@
 import { useState, ReactNode } from 'react';
-import { useLocation, useNavigate } from 'react-router';
+import { Link, useLocation, useNavigate } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { ImageDto, Role, ImageFormData, ImageOrderBy, NsfwMode, PaginatedList, ReviewableContentType } from '../../types';
 import { useAuth } from '../../context/AuthContext';
@@ -33,6 +33,7 @@ import { SaveSearchDialog, ManageSavedSearchesDialog } from '../modals/SavedSear
 import { useSavedSearches } from '../../hooks/useSavedSearches';
 import { addSavedSearch, savedSearchHref, searchQueryOf } from '../../utils/savedSearches';
 import { useGalleryView } from '../../utils/galleryView';
+import { cardsEnabled } from '../../utils/cards';
 import type { EndlessSource } from '../../hooks/useImages';
 
 export interface GalleryApiRequest {
@@ -294,7 +295,8 @@ export const GalleryLayout = ({
         { id: ImageOrderBy.Random, name: 'Random Shuffle' },
         { id: ImageOrderBy.UploadedAt, name: 'Newest First' },
         { id: ImageOrderBy.Favorites, name: 'Most Popular' },
-        { id: ImageOrderBy.Trending, name: 'Trending this week' }
+        { id: ImageOrderBy.Trending, name: 'Trending this week' },
+        ...(cardsEnabled() ? [{ id: ImageOrderBy.Rating, name: 'Arena ranking' }] : []),
     ];
 
     return (
@@ -307,7 +309,10 @@ export const GalleryLayout = ({
                         {headerContent || (
                             <>
                                 <h1 className="page-title">Gallery</h1>
-                                <p className="page-lede">Every accepted image in the collection. Narrow it down with filters.</p>
+                                <p className="page-lede">
+                                    Every accepted image in the collection. Narrow it down with filters or{' '}
+                                    <Link to="/image-search" className="font-bold text-brand-ink underline-offset-2 hover:underline">search with a picture</Link>.
+                                </p>
                             </>
                         )}
                     </div>

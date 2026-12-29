@@ -5,6 +5,8 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
+
+	"github.com/waifu-im/waifu-api/backend/internal/db"
 )
 
 type Problem struct {
@@ -25,6 +27,7 @@ const (
 	typeConflict     = "https://tools.ietf.org/html/rfc9110#section-15.5.10"
 	typeTooLarge     = "https://tools.ietf.org/html/rfc9110#section-15.5.14"
 	typeInternal     = "https://tools.ietf.org/html/rfc9110#section-15.6.1"
+	typeUnavailable  = "https://tools.ietf.org/html/rfc9110#section-15.6.4"
 )
 
 func WriteProblem(w http.ResponseWriter, r *http.Request, status int, typ, title, detail string) {
@@ -89,6 +92,14 @@ func PayloadTooLarge(w http.ResponseWriter, r *http.Request, detail string) {
 }
 
 func InternalError(w http.ResponseWriter, r *http.Request, log *slog.Logger, err error) {
+	if db.IsUndefinedTable(err) {
+		if log != nil {
+			log.Warn("a table is missing, run the migrate command", "error", err, "path", r.URL.Path)
+		}
+		WriteProblem(w, r, http.StatusServiceUnavailable, typeUnavailable, "Service Unavailable",
+			"This feature needs a database update that has not been applied yet.")
+		return
+	}
 	if log != nil {
 		log.Error("unhandled exception while processing request", "error", err, "path", r.URL.Path, "traceId", RequestID(r))
 	}

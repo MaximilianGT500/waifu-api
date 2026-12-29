@@ -81,6 +81,14 @@ const Privacy = () => {
                         where applicable. By uploading, you confirm that you are entitled to publish the
                         content.
                     </p>
+                    <p className="mt-3 text-muted-foreground leading-relaxed">
+                        If you use the features for signed-in users, we store the data they need: the trading cards you
+                        own, your offers, votes and counters in the card game, the tags and artists you follow and when
+                        you last looked at them, and the links you create to share an album. Other users only see your
+                        name and avatar if you turn on your public profile on the account page; offers and shared albums
+                        are shown without your name otherwise. Pictures you use for “Search by image” are compared in
+                        memory and not stored.
+                    </p>
                 </section>
 
                 <section>

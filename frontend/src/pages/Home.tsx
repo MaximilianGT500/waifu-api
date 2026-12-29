@@ -17,6 +17,7 @@ import { sfx } from '../utils/sfx';
 import PopularTags from '../components/PopularTags';
 import RecentlyViewed from '../components/RecentlyViewed';
 import { ColorRow, NewSinceVisit, TrendingRow } from '../components/HomeDiscovery';
+import PacksBanner from '../components/PacksBanner';
 
 const CardOfTheDay = lazy(() => import('../components/CardOfTheDay'));
 
@@ -353,6 +354,7 @@ const Home = () => {
                 )}
 
                 <NewSinceVisit />
+                <PacksBanner />
                 <Suspense fallback={null}>
                     <CardOfTheDay />
                 </Suspense>

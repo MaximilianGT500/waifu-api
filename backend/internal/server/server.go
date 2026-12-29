@@ -54,6 +54,9 @@ type Server struct {
 	facets      *publicCache[*facetResult]
 	favCounts   *favoriteCounts
 	rendered    *renderedImages
+	arenaRanks  *publicCache[*arenaRanking]
+	profileRank *publicCache[*rankedIDs]
+	tasteLists  *publicCache[*tasteList]
 
 	bgCancel context.CancelFunc
 	bgWG     sync.WaitGroup
@@ -101,11 +104,14 @@ func New(cfg *config.Config, pool *db.Pool, store ObjectStore, discord DiscordAu
 	s.imageSlots = make(chan struct{}, slots)
 	ttl := cfg.Cache.PublicTTL
 	s.imageLists = newPublicCache[*imageList](ttl, scopeContent, &s.versions, imageListMaxEntries, imageListMaxIDs)
-	s.usageCounts = newPublicCache[*usageSnapshot](ttl, scopeContent, &s.versions, 4, 0)
+	s.usageCounts = newPublicCache[*usageSnapshot](ttl, scopeContent, &s.versions, 8, 0)
 	s.rankedLists = newPublicCache[*rankedIDs](ttl, scopeContent, &s.versions, 64, 4_000_000)
 	s.imageIndex = newPublicCache[*imageIndex](ttl, scopeContent, &s.versions, 1, 0)
 	s.facets = newPublicCache[*facetResult](ttl, scopeContent, &s.versions, 256, 0)
 	s.favCounts = newFavoriteCounts(ttl, &s.versions, favoriteCountsMaxItems)
+	s.arenaRanks = newPublicCache[*arenaRanking](ttl, scopeContent, &s.versions, 1, 0)
+	s.profileRank = newPublicCache[*rankedIDs](ttl, scopeContent, &s.versions, 2, 0)
+	s.tasteLists = newPublicCache[*tasteList](ttl*tasteTTLFactor, scopeContent, &s.versions, 5000, 0)
 	s.rendered = newRenderedImages(s.renderedMaxAge, &s.versions, renderedImagesMaxItems)
 	return s
 }
@@ -135,6 +141,11 @@ func (s *Server) RegisterAll() {
 	s.RegisterImageRoutes()
 	s.RegisterDiscoveryRoutes()
 	s.RegisterAccountRoutes()
+	s.RegisterCardRoutes()
+	s.RegisterImageSearchRoutes()
+	s.RegisterFollowRoutes()
+	s.RegisterProfileRoutes()
+	s.RegisterShareRoutes()
 	s.RegisterTagRoutes()
 	s.RegisterArtistRoutes()
 	s.RegisterUserRoutes()

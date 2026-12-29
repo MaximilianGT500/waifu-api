@@ -1,0 +1,54 @@
+---
+sidebar_position: 9
+sidebar_label: Following and Sharing
+title: Following and Sharing
+---
+
+import CodeBlock from '@theme/CodeBlock';
+import useDocusaurusContext from '@docusaurus/useDocusaurusContext';
+
+export const useApiBaseUrl = () => {
+  const { siteConfig } = useDocusaurusContext();
+  return siteConfig.customFields.apiBaseUrl;
+};
+
+export const Example = ({ language, code }) => {
+  const baseUrl = useApiBaseUrl();
+  return <CodeBlock language={language}>{code.replaceAll('{api}', baseUrl)}</CodeBlock>;
+};
+
+# Following and Sharing
+
+All endpoints on this page need an API key or a JWT, except the shared albums themselves.
+
+## Follow tags and artists
+
+<Example language="bash" code={`curl -X PUT -H "X-Api-Key: YOUR_API_KEY" "{api}/users/me/follows/tags/7"
+curl -H "X-Api-Key: YOUR_API_KEY" "{api}/users/me/following/images?pageSize=30"`} />
+
+| Endpoint | Description |
+|----------|-------------|
+| `GET /users/me/follows` | The tags and artists you follow, and `newImages` since your last visit. |
+| `PUT` / `DELETE /users/me/follows/tags/{id}` | Follow or unfollow a tag. Artists work the same way. |
+| `GET /users/me/following/images` | All images of what you follow, newest first. |
+| `POST /users/me/following/seen` | Sets `newImages` back to 0. |
+
+You can follow 200 tags and artists together.
+
+## Recommendations
+
+`GET /images/recommended` suggests images with the tags and artists you favorite and follow. Images in your albums and your own uploads are left out. `basedOn` names the tags and artists behind the choice. Without favorites and follows you get popular images, and `personalized` is `false`.
+
+## Shared albums
+
+Albums are private. `PUT /users/me/albums/{albumId}/share` creates a link that shows one of them to anyone:
+
+<Example language="bash" code={`curl -X PUT -H "X-Api-Key: YOUR_API_KEY" "{api}/users/me/albums/favorites/share"`} />
+
+The answer contains the address of the page and a `token`. With the token, the album can also be read through the API, without an account:
+
+<Example language="bash" code={`curl "{api}/shared/TOKEN/images?pageSize=30&orderBy=AddedToAlbum"`} />
+
+- The link shows name, description and images of the album, but not whose album it is.
+- Images you add later show up too. NSFW images are left out unless `isNsfw` asks for them.
+- `DELETE` on the same address turns the link off for good. Sharing the album again creates a new one.

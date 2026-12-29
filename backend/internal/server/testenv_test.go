@@ -246,7 +246,7 @@ func testConfig() *config.Config {
 		StorageDiff: config.StorageDiffConfig{DefaultPageSize: 30, MaxPageSize: 100},
 		Limits: config.LimitsConfig{
 			MaxPageSize: 500, MaxFilterValues: 50, MaxTagsPerImage: 100, MaxArtistsPerImage: 25,
-			MaxAPIKeysPerUser: 3, MaxAlbumsPerUser: 5, MaxPendingReportsPerUser: 50,
+			MaxAPIKeysPerUser: 3, MaxAlbumsPerUser: 5, MaxPendingReportsPerUser: 50, MaxFollowsPerUser: 3,
 			ImageProcessingConcurrency: 2, MaxImagePixels: 16_000_000,
 		},
 		Network: config.NetworkConfig{
@@ -256,6 +256,9 @@ func testConfig() *config.Config {
 		MaxUploadMB:    5,
 		AllowedOrigins: []string{"https://app.test"},
 		Cache:          config.CacheConfig{PublicTTL: time.Minute},
+		Cards: config.CardsConfig{
+			Enabled: true, PackInterval: 12 * time.Hour, MaxStoredPacks: 2, MaxOffersPerUser: 3, ArenaDailyGoal: 3,
+		},
 	}
 }
 

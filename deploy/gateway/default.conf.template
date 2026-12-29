@@ -87,8 +87,8 @@ server {
         proxy_next_upstream_tries 3;
         proxy_next_upstream_timeout 10s;
 
-        # POST /images/upload and PATCH /images/{id} carry image files (also below API_BASE_PATH).
-        location ~ /images/(?:upload|[0-9]+)$ {
+        # POST /images/upload, POST /images/search and PATCH /images/{id} carry image files (also below API_BASE_PATH).
+        location ~ /images/(?:upload|search|[0-9]+)$ {
             client_max_body_size ${GATEWAY_MAX_BODY_SIZE};
             proxy_pass http://waifu_api;
         }

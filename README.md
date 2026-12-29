@@ -44,7 +44,18 @@ error formats, review semantics and even the quirks of the old API are reproduce
 - 🔍 **Advanced Filtering** – orientation, resolution, file size, NSFW toggle, GIFs, artists, tags,
   force-include/exclude specific files (all combinable, AND/NOT semantics).
 - 🏷️ **Tags & Artists** – community-curated metadata with a full moderation review queue.
-- 📁 **Albums & Favorites** – organize and share collections; every account gets a default "Favorites" album.
+- 🃏 **Trading cards** – every image can be a card. A free pack every twelve hours holds five of them in five
+  rarities, each with its print number. Collectors complete sets per tag, recycle duplicates into shards, craft the
+  cards they miss, trade one for one and collect achievements. Packs are never sold; odds and limits are public.
+- ⚔️ **Arena** – two images, one vote. The votes feed an Elo ranking that also sorts the gallery
+  (`orderBy=Rating`), and the first ten votes of a day earn a bonus pack.
+- 🔎 **Search by image** – upload, drop or paste a picture to find it in the gallery, also when it is smaller,
+  recompressed or edited. The file is only compared, never stored.
+- 🔔 **Following & For you** – follow tags and artists, see what is new since the last visit, and get suggestions
+  based on your favorites.
+- 📁 **Albums & Favorites** – organize collections and share an album with a link that can be turned off again;
+  every account gets a default "Favorites" album.
+- 🪪 **Public profiles** – off by default. A profile shows card statistics, achievements and a showcase of nine cards.
 - 👤 **User Accounts** – Discord OAuth2 login, 7-day JWTs and long-lived API keys (`X-Api-Key`).
 - 🛡️ **Moderation** – report system, review queues for uploads/edits/tags/artists, user ban & role management,
   site banner.
@@ -158,7 +169,7 @@ on start by one instance while the others wait; back up the database first
 
 | Image | Tags |
 |-------|------|
-| `ghcr.io/maximiliangt500/waifu-api-backend`, `-gateway`, `-frontend`, `-docs` | `10.0.0` (never moves), `10.0`, `10`, `latest`, `main` (last push), `sha-<commit>` |
+| `ghcr.io/maximiliangt500/waifu-api-backend`, `-gateway`, `-frontend`, `-docs` | `11.0.0` (never moves), `11.0`, `11`, `latest`, `main` (last push), `sha-<commit>` |
 
 ### Commands of the API image
 
@@ -214,6 +225,7 @@ commented template.
 | CDN | `CDN_BASE_URL`, `CDN_ENDPOINTS`, `CLOUDFLARE_ZONE_ID/API_TOKEN` | Primary and replicated image URLs, browser-selectable CDN endpoints and cache purging |
 | Review | `REVIEW_*` | Review requirements & per-type role bypasses (`"None"` = no bypass) |
 | Permissions | `PERMISSIONS_*` | Minimum roles for uploads/edits/banner |
+| Trading cards | `CARDS_ENABLED`, `CARDS_PACK_INTERVAL_MINUTES`, `CARDS_MAX_STORED_PACKS`, `CARDS_MAX_TRADE_OFFERS_PER_USER`, `ARENA_DAILY_GOAL` | The game on or off, pack timer, offers, bonus pack |
 | Limits | `IMAGE_*`, `*_DEFAULT_PAGE_SIZE`, `*_MAX_PAGE_SIZE`, `MAX_PAGE_SIZE_LIMIT`, `MAX_FILTER_VALUES`, `*_MAX_PER_USER` | Upload/pagination/quota limits |
 | Network | `RATE_LIMIT_*`, `TRUSTED_PROXIES`, `REAL_IP_HEADER`, `HSTS_MAX_AGE`, `CORS_*` | Rate limiting, client IPs behind proxies, CORS |
 | Cluster | `BACKEND_REPLICAS`, `GATEWAY_MAX_BODY_SIZE`, `GATEWAY_MAX_CONNECTIONS_PER_CLIENT`, `VALKEY_PASSWORD`, `REDIS_URL`, `REDIS_KEY_PREFIX`, `REDIS_TIMEOUT_MS`, `CLUSTER_LOCK_CONNECTIONS`, `SHUTDOWN_DRAIN_DELAY_SECONDS`, `INSTANCE_ID` | Several API instances (see [Scaling](#-scaling)) |
@@ -320,6 +332,8 @@ and utilities; only components, pages and styles differ, and each page loads onl
 - `npm run dev` and `npm run preview` honour the cookie as well.
 - The cookie and the `localStorage` keys are described on the privacy page of both builds. The cookie is only set
   after a visitor picks a design.
+- Trading cards, the arena, collector profiles, “For you” and the search by image live in the Collector build
+  (Collector and Manga; `src/cards.css`, `src/pages/cards/`). Classic shows shared albums and explains the rest.
 - Quick search, keyboard shortcuts, the active-filter bar, saved searches, API snippets, the API playground, gallery
   views, artist and tag pages, the full-screen viewer with slideshow, previous/next navigation, related images, the
   card of the day, NSFW blurring and “Recently viewed” are part of the Collector design (Classic's `/playground`
@@ -363,6 +377,13 @@ dates are ISO 8601 UTC, errors are RFC 9457 `application/problem+json`.
 | Discovery | `GET /images/facets` (tag/artist counts of a search), `GET /images/feed` (Atom), `GET /images/{id}/similar` |
 | Tags / Artists | `GET|POST /tags[/{id}|/by-slug/{slug}]`, `PATCH|DELETE /tags/{id}` (+ `/artists` analog) |
 | Review | `POST /review/tasks`, `GET /review/tasks[/{id}]`, `PATCH …/{id}`, `…/approve`, `…/reject`, `…/cancel` |
+| Search by image | `POST /images/search` (multipart, no login) |
+| Cards | `GET /packs`, `GET /packs/rules`, `POST /packs/open`, `GET /cards[/{id}|/summary|/sets]`, `POST /cards/recycle`, `POST /cards/craft`, `GET /images/{id}/card` |
+| Trades | `GET|POST /trades`, `DELETE /trades/{id}`, `POST /trades/{id}/accept` |
+| Arena | `GET /arena/pair`, `POST /arena/votes`, `GET /arena/leaderboard` |
+| Profiles | `GET /profiles[/{id}]`, `GET|PUT /users/me/profile` |
+| Following | `GET /users/me/follows`, `PUT|DELETE /users/me/follows/{tags|artists}/{id}`, `GET /users/me/following/images`, `POST /users/me/following/seen`, `GET /images/recommended` |
+| Shared albums | `GET|PUT|DELETE /users/{userId}/albums/{albumId}/share`, `GET /shared/{token}[/images]` |
 | Albums | `/users/{userId}/albums` + `/{albumId}[/images[/{imageId}]]` (`me`, `favorites` aliases), `PATCH …/images` (batch) |
 | Account | `GET /users/me`, `GET /users/me/summary`, `GET /users/me/export` |
 | Reports | `POST /reports`, `GET /reports`, `PATCH /reports/{id}` + `/validate`, `/reject`, `/cancel` |
@@ -371,9 +392,10 @@ dates are ISO 8601 UTC, errors are RFC 9457 `application/problem+json`.
 | Storage Diff | `GET /storage-diff`, `DELETE /storage-diff/s3`, `DELETE /storage-diff/db` (admin) |
 
 Authentication: `Authorization: Bearer <JWT>` or the `X-Api-Key` header. Anonymous access is
-available for browsing (images, tags, artists, public stats, banner).
+available for browsing (images, tags, artists, shared albums, the arena ranking, public profiles, public stats, banner)
+and for the search by image.
 
-`GET /images` (and the facets and feed endpoints) also accept `orderBy=Trending`, `color=#RRGGBB` with
+`GET /images` (and the facets and feed endpoints) also accept `orderBy=Trending`, `orderBy=Rating`, `color=#RRGGBB` with
 `colorTolerance` (1–100, default 15), `uploadedAfter`/`uploadedBefore` (RFC 3339 or `YYYY-MM-DD`) and, for signed-in
 users, `mine=true`.
 
@@ -403,7 +425,8 @@ users, `mine=true`.
 - User-supplied links (image sources, artist profiles) must be absolute http(s) URLs – on the server and when
   rendering (`javascript:` links cannot be stored or rendered).
 - Visibility rules are enforced everywhere: pending content is only visible to its creator and moderators,
-  albums only to their owner (fixes an IDOR on album contents); the duplicate check names an existing image only
+  albums only to their owner (fixes an IDOR on album contents) or, once shared, to anyone who has the link
+  (128 random bits; the owner is not named); the duplicate check names an existing image only
   if the caller may see it. Each user can have at most `REVIEW_MAX_PENDING_SUBMISSIONS_PER_USER` new tags,
   artists and uploads waiting for review.
 - Review/report state changes are atomic (row locks, advisory locks) – no double approvals, no deletion of
@@ -420,9 +443,14 @@ users, `mine=true`.
   proxy) to `TRUSTED_PROXIES`; otherwise all visitors share the limit of the edge address (the API logs a hint).
 - Hard caps on page sizes (`MAX_PAGE_SIZE_LIMIT`), filter values (`MAX_FILTER_VALUES`), request bodies, header
   size, statement timeouts and per-user quotas (albums, API keys, pending reports and submissions).
-- Gateway: request bodies above 1 MB only for image uploads and file replacements (`GATEWAY_MAX_BODY_SIZE`),
+- Gateway: request bodies above 1 MB only for image uploads, file replacements and the search by image (`GATEWAY_MAX_BODY_SIZE`),
   concurrent requests per client (`GATEWAY_MAX_CONNECTIONS_PER_CLIENT`), buffered bodies capped in memory; its own
   `413`/`429` answers use the API's problem-details format.
+
+- Trading cards: packs are drawn on the server, and every change of a collection runs in one transaction with
+  row locks, so a pack cannot be opened and a card cannot be traded twice. Arena votes only count for the pair the
+  server dealt.
+- Search by image: same decoder limits and rate limit as uploads.
 
 **Transport & browser**
 - API: `nosniff`, `Referrer-Policy: no-referrer`, `X-Frame-Options: DENY`, restrictive CSP, HSTS for HTTPS
@@ -495,7 +523,7 @@ More in [CONTRIBUTING.md](CONTRIBUTING.md); changes to the database go into `bac
 ## 🚢 Releases
 
 ```bash
-node scripts/version.mjs set 10.1.0   # writes the version everywhere and starts a section in CHANGELOG.md
+node scripts/version.mjs set 11.1.0   # writes the version everywhere and starts a section in CHANGELOG.md
 ```
 
 Write the notes in [CHANGELOG.md](CHANGELOG.md), commit and push to `main`. The rest is automatic:

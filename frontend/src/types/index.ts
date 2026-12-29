@@ -137,6 +137,7 @@ export enum ImageOrderBy {
   UploadedAt = 'UploadedAt',
   Favorites = 'Favorites',
   Trending = 'Trending',
+  Rating = 'Rating',
   AddedToAlbum = 'AddedToAlbum'
 }
 

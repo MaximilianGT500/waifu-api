@@ -19,5 +19,6 @@ window.env = {
     VITE_CDN_BASE_URL: "",
     VITE_CDN_PRIMARY_LABEL: "",
     VITE_CDN_ENDPOINTS: "",
-    VITE_CDN_OPTIONS: ""
+    VITE_CDN_OPTIONS: "",
+    VITE_CARDS_ENABLED: ""
 };

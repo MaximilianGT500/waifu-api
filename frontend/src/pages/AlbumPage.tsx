@@ -2,10 +2,11 @@ import { useEffect, useState, useEffectEvent } from 'react';
 import { useParams, Link, useNavigate, Navigate } from 'react-router';
 import api, { httpStatus, showApiError } from '../services/api';
 import { AlbumDto, ImageOrderBy, NsfwMode, User as UserType } from '../types';
-import { ChevronLeft, Edit2, Trash2, FolderMinus, TriangleAlert, Heart } from 'lucide-react';
+import { ChevronLeft, Edit2, Trash2, FolderMinus, Share2, TriangleAlert, Heart } from 'lucide-react';
 import { useNotification } from '../context/NotificationContext';
 import Modal from '../components/Modal';
 import ConfirmModal from '../components/modals/ConfirmModal';
+import ShareAlbumDialog from '../components/modals/ShareAlbumDialog';
 import { useRequireAuth } from '../hooks/useRequireAuth';
 import { useGalleryImages } from '../hooks/useImages';
 import { GalleryLayout } from '../components/layout/GalleryLayout';
@@ -40,6 +41,7 @@ const AlbumView = ({ id, userId }: { id: string; userId?: string }) => {
     const [editAlbumFormData, setEditAlbumFormData] = useState({ name: '', description: '' });
     const [isDeleteAlbumOpen, setIsDeleteAlbumOpen] = useState(false);
     const [imageToRemove, setImageToRemove] = useState<number | null>(null);
+    const [isShareOpen, setIsShareOpen] = useState(false);
 
     const loadAlbum = useEffectEvent(() => {
         setLoadingAlbum(true);
@@ -144,6 +146,17 @@ const AlbumView = ({ id, userId }: { id: string; userId?: string }) => {
                         >
                             <Edit2 size={15} aria-hidden="true" />
                         </button>
+                        {!isViewingOther && (
+                            <button
+                                type="button"
+                                onClick={() => setIsShareOpen(true)}
+                                className="grid size-8 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
+                                title="Share album"
+                                aria-label="Share album"
+                            >
+                                <Share2 size={15} aria-hidden="true" />
+                            </button>
+                        )}
                         {!album?.isDefault && (
                             <button
                                 type="button"
@@ -236,6 +249,8 @@ const AlbumView = ({ id, userId }: { id: string; userId?: string }) => {
                     </div>
                 </div>
             </Modal>
+
+            {isShareOpen && album && <ShareAlbumDialog albumPath={`${apiUserPath}/albums/${id}`} albumName={album.name} onClose={() => setIsShareOpen(false)} />}
 
             <ConfirmModal isOpen={!!imageToRemove} onClose={() => setImageToRemove(null)} onConfirm={handleRemoveImage} title="Remove Image" message="Remove this image from the album? It will remain in the gallery." confirmText="Remove" variant="warning" icon={FolderMinus} />
 

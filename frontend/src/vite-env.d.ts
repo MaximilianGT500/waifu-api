@@ -23,6 +23,7 @@ interface Window {
     VITE_CDN_PRIMARY_LABEL?: string;
     VITE_CDN_ENDPOINTS?: string;
     VITE_CDN_OPTIONS?: string;
+    VITE_CARDS_ENABLED?: string;
   }
 }
 
@@ -48,6 +49,7 @@ interface ImportMetaEnv {
   readonly VITE_CDN_PRIMARY_LABEL?: string
   readonly VITE_CDN_ENDPOINTS?: string
   readonly VITE_CDN_OPTIONS?: string
+  readonly VITE_CARDS_ENABLED?: string
 }
 
 interface ImportMeta {

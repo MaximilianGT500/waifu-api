@@ -559,7 +559,7 @@ const Playground = () => {
                         <Segmented
                             label="Order"
                             value={(search.get('orderBy') as ImageOrderBy) || ImageOrderBy.Random}
-                            options={[{ id: ImageOrderBy.Random, label: 'Random' }, { id: ImageOrderBy.UploadedAt, label: 'Newest' }, { id: ImageOrderBy.Favorites, label: 'Popular' }, { id: ImageOrderBy.Trending, label: 'Trending' }]}
+                            options={[{ id: ImageOrderBy.Random, label: 'Random' }, { id: ImageOrderBy.UploadedAt, label: 'Newest' }, { id: ImageOrderBy.Favorites, label: 'Popular' }, { id: ImageOrderBy.Trending, label: 'Trending' }, { id: ImageOrderBy.Rating, label: 'Arena' }]}
                             onChange={(v) => setSingle('orderBy', v === ImageOrderBy.Random ? null : v)}
                         />
                         <div className="grid grid-cols-2 gap-2">

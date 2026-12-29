@@ -92,7 +92,7 @@ func (s *Server) parseImageFilters(r *http.Request, ident *auth.Identity) (*imag
 	if f.isAnimated, err = enum("isAnimated", "All", "All", "True", "False"); err != nil {
 		return nil, err
 	}
-	if f.orderBy, err = enum("orderBy", "Random", "Random", "UploadedAt", "Favorites", "Trending", "AddedToAlbum"); err != nil {
+	if f.orderBy, err = enum("orderBy", "Random", "Random", "UploadedAt", "Favorites", "Trending", "Rating", "AddedToAlbum"); err != nil {
 		return nil, err
 	}
 	if f.orientation, err = enum("orientation", "All", "All", "Landscape", "Portrait", "Square"); err != nil {

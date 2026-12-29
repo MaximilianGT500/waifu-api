@@ -237,6 +237,13 @@ func (s *Server) writeScopes(r *http.Request) cacheScope {
 	switch {
 	case strings.HasPrefix(path, "/auth/"), strings.HasPrefix(path, "/banner"), strings.HasPrefix(path, "/reports"):
 		return 0
+	case strings.HasPrefix(path, "/packs/"), strings.HasPrefix(path, "/cards/"), strings.HasPrefix(path, "/trades"),
+		strings.HasPrefix(path, "/arena/"), path == "/images/search":
+		return 0
+	case path == "/users/me/profile", strings.HasPrefix(path, "/users/me/follow"):
+		return 0
+	case strings.HasPrefix(path, "/users/") && strings.HasSuffix(path, "/share"):
+		return 0
 	case strings.HasPrefix(path, "/users/") && (strings.HasSuffix(path, "/role") || strings.HasSuffix(path, "/ban")):
 		return 0
 	case strings.HasPrefix(path, "/users/") && strings.Contains(path, "/albums"):

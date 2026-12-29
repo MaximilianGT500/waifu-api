@@ -25,6 +25,8 @@ import { ACCENTS } from '../utils/accent';
 import { themeLabel } from '../utils/theme';
 import { describeGalleryView, isDefaultGalleryView, resetGalleryView, savedGalleryFilters, useGalleryView } from '../utils/galleryView';
 import { CDN_OPTIONS, setSelectedCdn, useSelectedCdn } from '../utils/cdn';
+import { cardsEnabled } from '../utils/cards';
+import PublicProfileSettings from '../components/cards/PublicProfileSettings';
 
 const UPLOADS_PAGE_SIZE = 12;
 
@@ -213,11 +215,13 @@ const Account = () => {
                 )}
             </section>
 
+            {cardsEnabled() && <PublicProfileSettings userId={user.id} />}
+
             <div className="mt-14 grid gap-10 lg:grid-cols-2">
                 <section aria-labelledby="data-title">
                     <h2 id="data-title" className="section-title text-xl font-black">Your data</h2>
                     <p className="mt-1 text-sm text-muted-foreground">
-                        Download everything stored about your account as one JSON file: your profile, albums, API keys without their secrets, uploads, the tags and artists you created, reports and submissions.
+                        Download everything stored about your account as one JSON file: your profile, albums, API keys without their secrets, uploads, the tags and artists you created, reports, submissions, trading cards, what you follow and the links to shared albums.
                     </p>
                     <button type="button" onClick={exportData} disabled={isExporting} className="btn btn-primary mt-4">
                         {isExporting ? <Loader2 size={17} className="animate-spin" aria-hidden="true" /> : <Download size={17} aria-hidden="true" />}

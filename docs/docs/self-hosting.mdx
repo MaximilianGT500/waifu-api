@@ -40,8 +40,8 @@ The API creates the database tables on its first start.
 
 | Tag | Moves |
 |-----|-------|
-| `10.0.0` | Never |
-| `10.0`, `10` | With every release of that line |
+| `11.0.0` | Never |
+| `11.0`, `11` | With every release of that line |
 | `latest` | With every stable release |
 | `main` | With every push to the main branch |
 
@@ -71,6 +71,18 @@ docker compose run --rm backend migrate
 ```
 
 A database created by an earlier version is recognised and kept as it is.
+
+## Trading cards
+
+The [trading cards](./trading-cards.mdx) are on by default. These settings in `.env` change them:
+
+| Setting | Default | Description |
+|---------|--------:|-------------|
+| `CARDS_ENABLED` | `true` | `false` removes the game from the API and the website. The rows stay in the database. |
+| `CARDS_PACK_INTERVAL_MINUTES` | `720` | Minutes until the next free pack. |
+| `CARDS_MAX_STORED_PACKS` | `2` | Free packs that wait for a collector. |
+| `CARDS_MAX_TRADE_OFFERS_PER_USER` | `20` | Open offers per user. |
+| `ARENA_DAILY_GOAL` | `10` | Votes per day that earn a bonus pack. |
 
 ## Commands
 

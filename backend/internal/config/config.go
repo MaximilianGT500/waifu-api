@@ -67,6 +67,15 @@ type Config struct {
 	CORSAllowAll   bool
 	Cluster        ClusterConfig
 	Cache          CacheConfig
+	Cards          CardsConfig
+}
+
+type CardsConfig struct {
+	Enabled          bool
+	PackInterval     time.Duration
+	MaxStoredPacks   int
+	MaxOffersPerUser int
+	ArenaDailyGoal   int
 }
 
 type CDNEndpoint struct {
@@ -176,6 +185,7 @@ type LimitsConfig struct {
 	MaxArtistsPerImage         int
 	MaxAPIKeysPerUser          int
 	MaxAlbumsPerUser           int
+	MaxFollowsPerUser          int
 	MaxPendingReportsPerUser   int
 	ImageProcessingConcurrency int
 	MaxImagePixels             int64
@@ -341,6 +351,7 @@ func Load(envPath string) (*Config, error) {
 		MaxArtistsPerImage:         positive(intEnv("IMAGE_MAX_ARTISTS", 25), 25),
 		MaxAPIKeysPerUser:          positive(intEnv("API_KEY_MAX_PER_USER", 25), 25),
 		MaxAlbumsPerUser:           positive(intEnv("ALBUM_MAX_PER_USER", 200), 200),
+		MaxFollowsPerUser:          positive(intEnv("FOLLOW_MAX_PER_USER", 200), 200),
 		MaxPendingReportsPerUser:   intEnv("REPORT_MAX_PENDING_PER_USER", 50),
 		ImageProcessingConcurrency: positive(intEnv("IMAGE_PROCESSING_CONCURRENCY", 2), 2),
 		MaxImagePixels:             int64(positive(intEnv("IMAGE_MAX_PIXELS", 0), 0)),
@@ -406,6 +417,14 @@ func Load(envPath string) (*Config, error) {
 
 	c.Cache = CacheConfig{
 		PublicTTL: time.Duration(max(intEnv("PUBLIC_CACHE_TTL_SECONDS", 30), 0)) * time.Second,
+	}
+
+	c.Cards = CardsConfig{
+		Enabled:          boolEnv("CARDS_ENABLED", true),
+		PackInterval:     time.Duration(positive(intEnv("CARDS_PACK_INTERVAL_MINUTES", 720), 720)) * time.Minute,
+		MaxStoredPacks:   min(positive(intEnv("CARDS_MAX_STORED_PACKS", 2), 2), 100),
+		MaxOffersPerUser: positive(intEnv("CARDS_MAX_TRADE_OFFERS_PER_USER", 20), 20),
+		ArenaDailyGoal:   positive(intEnv("ARENA_DAILY_GOAL", 10), 10),
 	}
 
 	return c, c.Validate()

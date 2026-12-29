@@ -5,6 +5,7 @@ import { ReviewStatus, Tag } from '../types';
 import { MetaTags } from '../hooks/useMetaTags';
 import EntityGallery from '../components/layout/EntityGallery';
 import EntityHeader from '../components/EntityHeader';
+import FollowButton from '../components/FollowButton';
 import NotFound from './NotFound';
 
 const SLUG = /^[a-z0-9-]{1,100}$/;
@@ -29,6 +30,7 @@ const TagView = ({ slug }: { slug: string }) => {
     const header = (
         <EntityHeader kind="Tag" backTo="/tags" backLabel="All tags" title={data?.name} pending={data?.reviewStatus === ReviewStatus.Pending}>
             {data?.description && <p className="page-lede">{data.description}</p>}
+            {data?.reviewStatus === ReviewStatus.Accepted && <div className="mt-4"><FollowButton kind="tags" id={data.id} name={data.name} /></div>}
         </EntityHeader>
     );
 

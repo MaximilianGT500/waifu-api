@@ -148,6 +148,9 @@ type accountExport struct {
 	ArtistsCreated []exportNamed      `json:"artistsCreated"`
 	Reports        []exportReport     `json:"reports"`
 	ReviewTasks    []exportReviewTask `json:"reviewTasks"`
+	Collection     *exportCollection  `json:"collection"`
+	Follows        exportFollows      `json:"follows"`
+	SharedAlbums   []exportShare      `json:"sharedAlbums"`
 }
 
 func (s *Server) handleExportMe(w http.ResponseWriter, r *http.Request) {
@@ -297,6 +300,10 @@ func (s *Server) handleExportMe(w http.ResponseWriter, r *http.Request) {
 	}
 	if out.User == nil {
 		NotFound(w, r, fmt.Sprintf("User with ID %d not found.", uid))
+		return
+	}
+	if err := s.exportCollecting(ctx, uid, &out); err != nil {
+		InternalError(w, r, s.log, err)
 		return
 	}
 	w.Header().Set("Content-Disposition", `attachment; filename="account-export-`+strconv.FormatInt(uid, 10)+`.json"`)

@@ -9,6 +9,7 @@ import { MetaTags } from '../hooks/useMetaTags';
 import EntityGallery from '../components/layout/EntityGallery';
 import EntityHeader from '../components/EntityHeader';
 import ExternalLink from '../components/ExternalLink';
+import FollowButton from '../components/FollowButton';
 import NotFound from './NotFound';
 
 const PROFILES: { key: keyof Pick<Artist, 'pixiv' | 'twitter' | 'patreon' | 'deviantArt'>; label: string }[] = [
@@ -39,8 +40,9 @@ const ArtistView = ({ id }: { id: string }) => {
 
     const header = (
         <EntityHeader kind="Artist" backTo="/artists" backLabel="All artists" title={data?.name} pending={data?.reviewStatus === ReviewStatus.Pending}>
-            {profiles.length > 0 && (
-                <ul className="mt-4 flex flex-wrap gap-2">
+            {(profiles.length > 0 || data?.reviewStatus === ReviewStatus.Accepted) && (
+                <ul className="mt-4 flex flex-wrap items-center gap-2">
+                    {data?.reviewStatus === ReviewStatus.Accepted && <li><FollowButton kind="artists" id={data.id} name={data.name} /></li>}
                     {profiles.map(({ key, label }) => (
                         <li key={key}>
                             <ExternalLink

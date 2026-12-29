@@ -95,6 +95,7 @@ export default defineConfig(({ mode }) => {
       APP_VERSION: JSON.stringify(version),
       'import.meta.env.VITE_CDN_BASE_URL': JSON.stringify(env.CDN_BASE_URL || ''),
       'import.meta.env.VITE_CDN_ENDPOINTS': JSON.stringify(env.CDN_ENDPOINTS || ''),
+      'import.meta.env.VITE_CARDS_ENABLED': JSON.stringify(env.CARDS_ENABLED || 'true'),
     },
     build: {
       sourcemap: false,

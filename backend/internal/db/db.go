@@ -127,6 +127,10 @@ func IsForeignKeyViolation(err error) bool {
 	return hasCode(err, "23503")
 }
 
+func IsUndefinedTable(err error) bool {
+	return hasCode(err, "42P01")
+}
+
 func ConstraintName(err error) string {
 	var pgErr *pgconn.PgError
 	if errors.As(err, &pgErr) {

@@ -3,12 +3,12 @@
 name: waifu-api
 services:
   backend:
-    image: ${IMAGE_PREFIX:-ghcr.io/maximiliangt500/waifu-api}-backend:${VERSION:-10.0.0}
+    image: ${IMAGE_PREFIX:-ghcr.io/maximiliangt500/waifu-api}-backend:${VERSION:-11.0.0}
     build:
       context: .
       dockerfile: backend/Dockerfile
       args:
-        VERSION: ${VERSION:-10.0.0}
+        VERSION: ${VERSION:-11.0.0}
     env_file:
       - .env
     environment:
@@ -52,7 +52,7 @@ services:
   # Load balancer for the API instances; the only published API port. It is also the trust boundary for client
   # addresses: deploy/gateway/entrypoint.sh turns TRUSTED_PROXIES and REAL_IP_HEADER into nginx real-IP rules.
   gateway:
-    image: ${IMAGE_PREFIX:-ghcr.io/maximiliangt500/waifu-api}-gateway:${VERSION:-10.0.0}
+    image: ${IMAGE_PREFIX:-ghcr.io/maximiliangt500/waifu-api}-gateway:${VERSION:-11.0.0}
     build:
       context: ./deploy/gateway
     environment:
@@ -129,7 +129,7 @@ services:
       - data
 
   frontend:
-    image: ${IMAGE_PREFIX:-ghcr.io/maximiliangt500/waifu-api}-frontend:${VERSION:-10.0.0}
+    image: ${IMAGE_PREFIX:-ghcr.io/maximiliangt500/waifu-api}-frontend:${VERSION:-11.0.0}
     build:
       context: ./frontend
     environment:
@@ -153,6 +153,7 @@ services:
       VITE_CDN_PRIMARY_LABEL: "${VITE_CDN_PRIMARY_LABEL:-Main CDN}"
       VITE_CDN_ENDPOINTS: "${CDN_ENDPOINTS:-}"
       VITE_CDN_OPTIONS: "${VITE_CDN_OPTIONS:-}"
+      VITE_CARDS_ENABLED: "${CARDS_ENABLED:-true}"
       # Content-Security-Policy: the SPA may only connect to itself, the API and the CDN (image downloads).
       CDN_BASE_URL: "${CDN_BASE_URL:-}"
       # Optional extra CSP sources (space separated), e.g. a separate image resizing host.
@@ -170,7 +171,7 @@ services:
       - web
 
   docs:
-    image: ${IMAGE_PREFIX:-ghcr.io/maximiliangt500/waifu-api}-docs:${VERSION:-10.0.0}
+    image: ${IMAGE_PREFIX:-ghcr.io/maximiliangt500/waifu-api}-docs:${VERSION:-11.0.0}
     build:
       context: .
       dockerfile: docs/Dockerfile

@@ -1,0 +1,92 @@
+---
+sidebar_position: 7
+sidebar_label: Trading Cards
+title: Trading Cards
+---
+
+import CodeBlock from '@theme/CodeBlock';
+import useDocusaurusContext from '@docusaurus/useDocusaurusContext';
+
+export const useApiBaseUrl = () => {
+  const { siteConfig } = useDocusaurusContext();
+  return siteConfig.customFields.apiBaseUrl;
+};
+
+export const Example = ({ language, code }) => {
+  const baseUrl = useApiBaseUrl();
+  return <CodeBlock language={language}>{code.replaceAll('{api}', baseUrl)}</CodeBlock>;
+};
+
+# Trading Cards
+
+Every accepted image that is not NSFW can be a trading card. Collectors open packs, complete sets, trade with each other and vote in the arena. Everything the website does is also available through the API, with an API key or a JWT.
+
+Packs are free. There is nothing to buy, and shards have no value outside the game.
+
+`GET /packs/rules` returns the odds and limits of the server you are talking to. The numbers on this page are the defaults.
+
+## Packs
+
+You get one pack every 12 hours, and up to 2 are kept for you. New collectors start with 3. Bonus packs from the arena are kept separately, up to 20.
+
+<Example language="bash" code={`curl -X POST -H "X-Api-Key: YOUR_API_KEY" "{api}/packs/open"`} />
+
+A pack holds five cards. The last one is always Rare or better, and a Legendary card is guaranteed after 30 packs without one.
+
+| Rarity | Cards 1 to 4 | Last card | Recycle | Craft |
+|--------|-------------:|----------:|--------:|------:|
+| Common | 60% | – | 5 | 40 |
+| Uncommon | 25% | – | 15 | 100 |
+| Rare | 11% | 77% | 40 | 250 |
+| Epic | 3.4% | 20% | 150 | 900 |
+| Legendary | 0.6% | 3% | 600 | 3,600 |
+
+Send `{"tag": "maid"}` to open a theme pack: it only holds images with that tag and costs the same. The tag needs at least ten images.
+
+Without a pack the answer is `409`, and `Retry-After` tells you how many seconds to wait. `GET /packs` returns the same as `nextPackAt`.
+
+## Cards
+
+Cards of an image are numbered in the order they were printed. No. 1 exists once, and the number stays with the card when it is traded.
+
+<Example language="bash" code={`curl -H "X-Api-Key: YOUR_API_KEY" "{api}/cards?minRarity=Epic&unique=true"`} />
+
+| Endpoint | Description |
+|----------|-------------|
+| `GET /cards` | Your cards. Filter by `rarity`, `minRarity`, `tag` and `imageId`; `unique=true` keeps the best card of every image. |
+| `GET /cards/summary` | Counts, packs, shards and achievements. |
+| `GET /cards/sets` | Every tag is a set. Shows how many of its images you own. |
+| `POST /cards/recycle` | Turns cards into shards: `{"cardIds": [1, 2]}` or `{"duplicates": true}`. |
+| `POST /cards/craft` | Pays shards for a card of your choice: `{"imageId": 42, "rarity": "Rare"}`. |
+| `GET /images/{id}/card` | How often an image was printed and its arena record. Works without authentication. |
+
+`duplicates` keeps the best card of every image. Cards in a trade offer or in your showcase are never recycled this way.
+
+## Trades
+
+An offer is one card for one card. Say which rarity you want at least, and optionally which image:
+
+<Example language="bash" code={`curl -X POST -H "X-Api-Key: YOUR_API_KEY" -H "Content-Type: application/json" \\
+  -d '{"cardId": 1234, "wantedRarity": "Rare", "wantedImageId": 42}' "{api}/trades"`} />
+
+The card stays yours until somebody accepts, and then both cards change hands in the same moment. `GET /trades?scope=Acceptable` lists the offers you own a matching card for. You can have 20 offers open.
+
+Offers show the name of their owner only if the owner has a public profile.
+
+## Arena
+
+`GET /arena/pair` deals two images, `POST /arena/votes` names the winner and returns the next pair. Ratings follow the Elo system and start at 1000. You can only vote for the pair that was dealt to you, and only once.
+
+The first 10 votes of a day (UTC) earn a bonus pack.
+
+`GET /arena/leaderboard` returns the ranking without authentication. `GET /images?orderBy=Rating` sorts any image search the same way.
+
+## Public profiles
+
+Profiles are private until their owner makes them public on the account page. A public profile shows name, avatar, card statistics, achievements and a showcase of up to nine cards. `GET /profiles` lists them, `GET /profiles/{id}` returns one.
+
+Changing the profile requires a website session: an API key gets `403`.
+
+## Without cards
+
+A server can run without the game (`CARDS_ENABLED=false`). `GET /packs/rules` then answers with `"enabled": false`, and all other endpoints on this page return `404`.

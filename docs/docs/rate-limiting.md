@@ -14,7 +14,7 @@ The API enforces per-IP rate limits to ensure fair usage for all consumers
 - **Rate**: `RATE_LIMIT_REQUESTS_PER_MINUTE` requests per minute (default: **240**).
 - **Burst**: `RATE_LIMIT_BURST` excess requests beyond the base rate (default: **40**).
 - **Login**: `POST /auth/discord` has a stricter limit (default: **10** per minute, burst **5**).
-- **Uploads**: `POST /images/upload` has its own limit (default: **20** per minute, burst **10**).
+- **Uploads**: `POST /images/upload` and `POST /images/search` share their own limit (default: **20** per minute, burst **10**).
 - **Rejection**: When the burst buffer is full, the API responds with HTTP `429 Too Many Requests`.
 - **`Retry-After` header**: Included in every `429` response. It indicates how many seconds to wait before retrying.
 

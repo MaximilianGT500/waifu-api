@@ -1,0 +1,52 @@
+---
+sidebar_position: 8
+sidebar_label: Search by Image
+title: Search by Image
+---
+
+import CodeBlock from '@theme/CodeBlock';
+import useDocusaurusContext from '@docusaurus/useDocusaurusContext';
+
+export const useApiBaseUrl = () => {
+  const { siteConfig } = useDocusaurusContext();
+  return siteConfig.customFields.apiBaseUrl;
+};
+
+export const Example = ({ language, code }) => {
+  const baseUrl = useApiBaseUrl();
+  return <CodeBlock language={language}>{code.replaceAll('{api}', baseUrl)}</CodeBlock>;
+};
+
+# Search by Image
+
+`POST /images/search` finds a picture you have in the gallery. It also works when yours is smaller, recompressed or saved in another format. No account is needed.
+
+<Example language="bash" code={`curl -F "file=@picture.jpg" "{api}/images/search"`} />
+
+The file is reduced to a 64-bit perceptual hash and compared with every accepted image. It is not stored.
+
+## Parameters
+
+| Parameter | Default | Description |
+|-----------|---------|-------------|
+| `limit` | `12` | Number of matches, 1 to 30. |
+| `maxDistance` | `14` | How many of the 64 bits may differ, 0 to 32. |
+| `isNsfw` | `False` | `False`, `True` or `All`. |
+
+## Response
+
+Matches come closest first:
+
+| `match` | `distance` | Meaning |
+|---------|-----------:|---------|
+| `Same` | 0 to 4 | The same picture, perhaps resized or recompressed. |
+| `Close` | 5 to 9 | Probably an edit, a crop or a recolored version. |
+| `Similar` | 10 and more | Shapes and brightness are alike; often a different picture. |
+
+`hiddenNsfwMatches` counts matches that `isNsfw` left out.
+
+## Limits
+
+Searches share the rate limit of uploads, 20 per minute by default. The file may be as large as an upload and needs at least 32 pixels per side.
+
+To find images that look like one from the gallery, use `GET /images/{id}/similar`.

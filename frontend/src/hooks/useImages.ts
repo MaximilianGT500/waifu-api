@@ -27,6 +27,7 @@ export interface ImageFilters {
   maxCrop?: string;
   albumId?: string;
   albumUserId?: string;
+  shareToken?: string;
   enabled?: boolean;
   uploaderId?: string;
   reviewStatus?: ReviewStatusFilter;
@@ -78,9 +79,11 @@ async function fetchImages(filters: ImageFilters, user: User | null, signal?: Ab
   });
 
   const albumUser = filters.albumUserId || 'me';
-  const endpoint = filters.albumId
-      ? `/users/${albumUser}/albums/${filters.albumId}/images`
-      : '/images';
+  const endpoint = filters.shareToken
+      ? `/shared/${filters.shareToken}/images`
+      : filters.albumId
+          ? `/users/${albumUser}/albums/${filters.albumId}/images`
+          : '/images';
 
   const { data } = await api.get<PaginatedList<ImageDto>>(endpoint, { params, signal });
   return data;

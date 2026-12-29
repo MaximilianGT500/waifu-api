@@ -3,7 +3,7 @@
   "info": {
     "title": "Waifu API",
     "description": "The API for your Waifu content. Access thousands of categorized anime illustrations via our robust REST API or browse freely.",
-    "version": "10.0.0",
+    "version": "11.0.0",
     "contact": {
       "email": "support@lunoxia.de"
     }
@@ -20,6 +20,11 @@
     { "name": "Tags" },
     { "name": "Artists" },
     { "name": "Albums" },
+    { "name": "Following" },
+    { "name": "Cards" },
+    { "name": "Trades" },
+    { "name": "Arena" },
+    { "name": "Profiles" },
     { "name": "Review" },
     { "name": "Reports" },
     { "name": "Banner" },
@@ -254,7 +259,7 @@
       "get": {
         "tags": ["Users"],
         "summary": "Export your account data",
-        "description": "Returns everything stored about your account as a JSON download: profile, albums with their images, API keys (without secrets), uploads, created tags and artists, reports and review submissions.",
+        "description": "Returns everything stored about your account as a JSON download: profile, albums with their images, API keys (without secrets), uploads, created tags and artists, reports, review submissions, trading cards, follows and shared albums.",
         "security": [{ "Bearer": [] }, { "ApiKey": [] }],
         "responses": {
           "200": {
@@ -265,6 +270,166 @@
               }
             }
           },
+          "401": { "description": "Authentication required." }
+        }
+      }
+    },
+    "/users/me/profile": {
+      "get": {
+        "tags": ["Profiles"],
+        "summary": "Get your profile settings",
+        "security": [{ "Bearer": [] }, { "ApiKey": [] }],
+        "responses": {
+          "200": {
+            "description": "Returns whether your profile is public, and your showcase.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ProfileSettingsDto" }
+              }
+            }
+          },
+          "401": { "description": "Authentication required." }
+        }
+      },
+      "put": {
+        "tags": ["Profiles"],
+        "summary": "Change your profile settings",
+        "description": "Makes your profile public or private and sets the cards of your showcase. Fields that are missing stay as they are. Requires a website session: an API key gets 403.",
+        "security": [{ "Bearer": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "isPublic": { "type": "boolean" },
+                  "showcase": { "type": "array", "maxItems": 9, "items": { "type": "integer", "format": "int64" }, "description": "Ids of your cards, in the order they are shown." }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Returns the new settings.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ProfileSettingsDto" }
+              }
+            }
+          },
+          "400": { "description": "More than nine cards." },
+          "401": { "description": "Authentication required." },
+          "403": { "description": "An API key was used." },
+          "404": { "description": "One of the cards is not yours." }
+        }
+      }
+    },
+    "/users/me/follows": {
+      "get": {
+        "tags": ["Following"],
+        "summary": "List the tags and artists you follow",
+        "security": [{ "Bearer": [] }, { "ApiKey": [] }],
+        "responses": {
+          "200": {
+            "description": "Returns both lists and the number of images since your last visit.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/FollowListDto" }
+              }
+            }
+          },
+          "401": { "description": "Authentication required." }
+        }
+      }
+    },
+    "/users/me/follows/tags/{id}": {
+      "put": {
+        "tags": ["Following"],
+        "summary": "Follow a tag",
+        "security": [{ "Bearer": [] }, { "ApiKey": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer", "format": "int64" } }
+        ],
+        "responses": {
+          "204": { "description": "Followed. Repeating the call changes nothing." },
+          "401": { "description": "Authentication required." },
+          "404": { "description": "Tag with ID {id} not found." },
+          "409": { "description": "You already follow the maximum number of tags and artists." }
+        }
+      },
+      "delete": {
+        "tags": ["Following"],
+        "summary": "Stop following a tag",
+        "security": [{ "Bearer": [] }, { "ApiKey": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer", "format": "int64" } }
+        ],
+        "responses": {
+          "204": { "description": "No longer followed." },
+          "401": { "description": "Authentication required." }
+        }
+      }
+    },
+    "/users/me/follows/artists/{id}": {
+      "put": {
+        "tags": ["Following"],
+        "summary": "Follow an artist",
+        "security": [{ "Bearer": [] }, { "ApiKey": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer", "format": "int64" } }
+        ],
+        "responses": {
+          "204": { "description": "Followed. Repeating the call changes nothing." },
+          "401": { "description": "Authentication required." },
+          "404": { "description": "Artist with ID {id} not found." },
+          "409": { "description": "You already follow the maximum number of tags and artists." }
+        }
+      },
+      "delete": {
+        "tags": ["Following"],
+        "summary": "Stop following an artist",
+        "security": [{ "Bearer": [] }, { "ApiKey": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer", "format": "int64" } }
+        ],
+        "responses": {
+          "204": { "description": "No longer followed." },
+          "401": { "description": "Authentication required." }
+        }
+      }
+    },
+    "/users/me/following/images": {
+      "get": {
+        "tags": ["Following"],
+        "summary": "List the images of the tags and artists you follow",
+        "security": [{ "Bearer": [] }, { "ApiKey": [] }],
+        "parameters": [
+          { "$ref": "#/components/parameters/IsNsfw" },
+          { "$ref": "#/components/parameters/Page" },
+          { "$ref": "#/components/parameters/PageSize" }
+        ],
+        "responses": {
+          "200": {
+            "description": "Returns the images, newest first.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/PaginatedImageDto" }
+              }
+            }
+          },
+          "401": { "description": "Authentication required." }
+        }
+      }
+    },
+    "/users/me/following/seen": {
+      "post": {
+        "tags": ["Following"],
+        "summary": "Mark the followed images as seen",
+        "security": [{ "Bearer": [] }, { "ApiKey": [] }],
+        "responses": {
+          "204": { "description": "`newImages` starts at 0 again." },
           "401": { "description": "Authentication required." }
         }
       }
@@ -572,6 +737,115 @@
           { "name": "imageId", "in": "path", "required": true, "schema": { "type": "integer", "format": "int64" } }
         ],
         "responses": { "204": { "description": "Image removed." } }
+      }
+    },
+    "/users/{userId}/albums/{albumId}/share": {
+      "get": {
+        "tags": ["Albums"],
+        "summary": "Get the share link of an album",
+        "security": [{ "Bearer": [] }, { "ApiKey": [] }],
+        "parameters": [
+          { "name": "userId", "in": "path", "required": true, "schema": { "type": "string" }, "description": "User id or \"me\"" },
+          { "name": "albumId", "in": "path", "required": true, "schema": { "type": "string" }, "description": "Album id or \"favorites\"" }
+        ],
+        "responses": {
+          "200": {
+            "description": "Returns the link, or `isShared: false`.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/AlbumShareDto" }
+              }
+            }
+          },
+          "401": { "description": "Authentication required." },
+          "404": { "description": "Album with ID {id} not found." }
+        }
+      },
+      "put": {
+        "tags": ["Albums"],
+        "summary": "Share an album",
+        "description": "Creates a link that shows the album to anyone, without your name and without an account. Images you add later show up too.",
+        "security": [{ "Bearer": [] }, { "ApiKey": [] }],
+        "parameters": [
+          { "name": "userId", "in": "path", "required": true, "schema": { "type": "string" }, "description": "User id or \"me\"" },
+          { "name": "albumId", "in": "path", "required": true, "schema": { "type": "string" }, "description": "Album id or \"favorites\"" }
+        ],
+        "responses": {
+          "200": {
+            "description": "Returns the link. An album that is already shared keeps its link.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/AlbumShareDto" }
+              }
+            }
+          },
+          "401": { "description": "Authentication required." },
+          "404": { "description": "Album with ID {id} not found." }
+        }
+      },
+      "delete": {
+        "tags": ["Albums"],
+        "summary": "Stop sharing an album",
+        "security": [{ "Bearer": [] }, { "ApiKey": [] }],
+        "parameters": [
+          { "name": "userId", "in": "path", "required": true, "schema": { "type": "string" }, "description": "User id or \"me\"" },
+          { "name": "albumId", "in": "path", "required": true, "schema": { "type": "string" }, "description": "Album id or \"favorites\"" }
+        ],
+        "responses": {
+          "204": { "description": "The link no longer works. Sharing the album again creates a different one." },
+          "401": { "description": "Authentication required." },
+          "404": { "description": "Album with ID {id} not found." }
+        }
+      }
+    },
+    "/shared/{token}": {
+      "get": {
+        "tags": ["Albums"],
+        "summary": "Get a shared album",
+        "description": "Works without authentication. The owner is not named.",
+        "parameters": [
+          { "name": "token", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Returns the album.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/SharedAlbumDto" }
+              }
+            }
+          },
+          "404": { "description": "The album is not shared, or no longer." }
+        }
+      }
+    },
+    "/shared/{token}/images": {
+      "get": {
+        "tags": ["Albums"],
+        "summary": "List the images of a shared album",
+        "description": "Takes the filters of `GET /images`.",
+        "parameters": [
+          { "name": "token", "in": "path", "required": true, "schema": { "type": "string" } },
+          { "$ref": "#/components/parameters/Page" },
+          { "$ref": "#/components/parameters/PageSize" },
+          { "$ref": "#/components/parameters/IsNsfw" },
+          { "$ref": "#/components/parameters/IsAnimated" },
+          { "$ref": "#/components/parameters/OrderBy" },
+          { "$ref": "#/components/parameters/Orientation" },
+          { "$ref": "#/components/parameters/Screen" },
+          { "$ref": "#/components/parameters/MaxCrop" }
+        ],
+        "responses": {
+          "200": {
+            "description": "Returns the images.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/PaginatedImageDto" }
+              }
+            }
+          },
+          "404": { "description": "The album is not shared, or no longer." }
+        }
       }
     },
     "/images": {
@@ -907,6 +1181,90 @@
         }
       }
     },
+    "/images/search": {
+      "post": {
+        "tags": ["Images"],
+        "summary": "Search by image",
+        "description": "Finds a picture you have in the gallery, also when yours is smaller, recompressed or in another format. The file is compared by its perceptual hash and not stored. Accepts the same formats and size as an upload, without the minimum dimensions, and shares the rate limit of uploads.",
+        "parameters": [
+          { "$ref": "#/components/parameters/IsNsfw" },
+          { "name": "limit", "in": "query", "schema": { "type": "integer", "minimum": 1, "maximum": 30, "default": 12 } },
+          { "name": "maxDistance", "in": "query", "schema": { "type": "integer", "minimum": 0, "maximum": 32, "default": 14 }, "description": "Maximum Hamming distance between the 64-bit hashes." }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": ["file"],
+                "properties": {
+                  "file": { "type": "string", "format": "binary" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Returns the matches, closest first.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ImageSearchDto" }
+              }
+            }
+          },
+          "400": { "description": "The uploaded file is not a valid image." },
+          "413": { "description": "The file is too large." },
+          "429": { "description": "Too many searches or uploads." }
+        }
+      }
+    },
+    "/images/recommended": {
+      "get": {
+        "tags": ["Images"],
+        "summary": "Get images that match your favorites",
+        "description": "Suggests images with the tags and artists you favorite and follow. Leaves out images in your albums and your own uploads. The answer changes once a day and when your favorites change. Without favorites and follows it returns popular images and `personalized` is false.",
+        "security": [{ "Bearer": [] }, { "ApiKey": [] }],
+        "parameters": [
+          { "$ref": "#/components/parameters/IsNsfw" },
+          { "name": "pageSize", "in": "query", "schema": { "type": "integer", "minimum": 1, "maximum": 60, "default": 24 } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Returns the images.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/RecommendationsDto" }
+              }
+            }
+          },
+          "401": { "description": "Authentication required." }
+        }
+      }
+    },
+    "/images/{id}/card": {
+      "get": {
+        "tags": ["Cards"],
+        "summary": "Get an image as a trading card",
+        "security": [{}, { "Bearer": [] }, { "ApiKey": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer", "format": "int64" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Returns how often the image was printed, its arena record and, with authentication, your cards of it.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ImageCardDto" }
+              }
+            }
+          },
+          "401": { "description": "The token or key is not valid." },
+          "404": { "description": "Image with ID {id} not found." }
+        }
+      }
+    },
     "/images/upload": {
       "post": {
         "tags": ["Images"],
@@ -1013,6 +1371,475 @@
         "responses": {
           "204": { "description": "Image deleted." },
           "404": { "description": "Image with ID {id} not found." }
+        }
+      }
+    },
+    "/packs/rules": {
+      "get": {
+        "tags": ["Cards"],
+        "summary": "Get the rules of the card game",
+        "description": "Answers with `enabled: false` when the server runs without trading cards. All other endpoints of the game then return 404.",
+        "responses": {
+          "200": {
+            "description": "Returns the odds, the shard values and the limits of this server.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/CardRulesDto" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/packs": {
+      "get": {
+        "tags": ["Cards"],
+        "summary": "Get your packs and shards",
+        "security": [{ "Bearer": [] }, { "ApiKey": [] }],
+        "responses": {
+          "200": {
+            "description": "Returns the packs that are ready and the time of the next one.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/PackStatusDto" }
+              }
+            }
+          },
+          "401": { "description": "Authentication required." }
+        }
+      }
+    },
+    "/packs/open": {
+      "post": {
+        "tags": ["Cards"],
+        "summary": "Open a pack",
+        "description": "Draws five cards. Stored packs are used before bonus packs. The last card is always Rare or better.",
+        "security": [{ "Bearer": [] }, { "ApiKey": [] }],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "tag": { "type": "string", "description": "Slug of a tag. The pack then only holds images with it; the tag needs at least ten." }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Returns the five cards.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/OpenPackDto" }
+              }
+            }
+          },
+          "400": { "description": "The tag does not exist or has too few images for a pack." },
+          "401": { "description": "Authentication required." },
+          "409": { "description": "No pack is ready yet. `Retry-After` holds the seconds until the next one." }
+        }
+      }
+    },
+    "/cards": {
+      "get": {
+        "tags": ["Cards"],
+        "summary": "List your cards",
+        "security": [{ "Bearer": [] }, { "ApiKey": [] }],
+        "parameters": [
+          { "name": "rarity", "in": "query", "schema": { "type": "string", "enum": ["Common", "Uncommon", "Rare", "Epic", "Legendary"] } },
+          { "name": "minRarity", "in": "query", "schema": { "type": "string", "enum": ["Common", "Uncommon", "Rare", "Epic", "Legendary"] }, "description": "This rarity or better." },
+          { "name": "tag", "in": "query", "schema": { "type": "string" }, "description": "Slug of a tag." },
+          { "name": "imageId", "in": "query", "schema": { "type": "integer", "format": "int64" } },
+          { "name": "unique", "in": "query", "schema": { "type": "boolean", "default": false }, "description": "Only the best card of every image. `copies` holds how many you own." },
+          { "name": "duplicates", "in": "query", "schema": { "type": "boolean", "default": false }, "description": "Only the cards that `POST /cards/recycle` with `duplicates` would take." },
+          { "name": "tradable", "in": "query", "schema": { "type": "boolean", "default": false }, "description": "Without the cards you already offer for trade." },
+          { "name": "orderBy", "in": "query", "schema": { "type": "string", "enum": ["Newest", "Rarity", "Print", "Image", "Spare"], "default": "Newest" }, "description": "Spare starts with the cards you can do without most easily: duplicates first, then the lowest rarity." },
+          { "$ref": "#/components/parameters/Page" },
+          { "name": "pageSize", "in": "query", "schema": { "type": "integer", "minimum": 1, "maximum": 120, "default": 36 } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Returns the cards.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/PaginatedCardDto" }
+              }
+            }
+          },
+          "401": { "description": "Authentication required." }
+        }
+      }
+    },
+    "/cards/summary": {
+      "get": {
+        "tags": ["Cards"],
+        "summary": "Get a summary of your collection",
+        "security": [{ "Bearer": [] }, { "ApiKey": [] }],
+        "responses": {
+          "200": {
+            "description": "Returns counts, packs and achievements.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/CardSummaryDto" }
+              }
+            }
+          },
+          "401": { "description": "Authentication required." }
+        }
+      }
+    },
+    "/cards/sets": {
+      "get": {
+        "tags": ["Cards"],
+        "summary": "List the sets of your collection",
+        "description": "Every tag is a set. Sets you own no card of are left out.",
+        "security": [{ "Bearer": [] }, { "ApiKey": [] }],
+        "parameters": [
+          { "name": "orderBy", "in": "query", "schema": { "type": "string", "enum": ["Progress", "Size", "Remaining"], "default": "Progress" } },
+          { "$ref": "#/components/parameters/Page" },
+          { "name": "pageSize", "in": "query", "schema": { "type": "integer", "minimum": 1, "maximum": 100, "default": 30 } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Returns one set per tag.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/PaginatedCardSetDto" }
+              }
+            }
+          },
+          "401": { "description": "Authentication required." }
+        }
+      }
+    },
+    "/cards/{id}": {
+      "get": {
+        "tags": ["Cards"],
+        "summary": "Get one of your cards",
+        "security": [{ "Bearer": [] }, { "ApiKey": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer", "format": "int64" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Returns the card.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/CardDto" }
+              }
+            }
+          },
+          "401": { "description": "Authentication required." },
+          "404": { "description": "Card with ID {id} not found." }
+        }
+      }
+    },
+    "/cards/recycle": {
+      "post": {
+        "tags": ["Cards"],
+        "summary": "Recycle cards into shards",
+        "description": "Send either `cardIds` or `duplicates: true`. Duplicates keep the best card of every image, cards offered for trade and cards in your showcase. Recycled cards are gone; their print numbers are not used again.",
+        "security": [{ "Bearer": [] }, { "ApiKey": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "cardIds": { "type": "array", "maxItems": 200, "items": { "type": "integer", "format": "int64" } },
+                  "duplicates": { "type": "boolean" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Returns the shards you got.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/RecycleDto" }
+              }
+            }
+          },
+          "400": { "description": "Neither or both of the two fields were sent." },
+          "401": { "description": "Authentication required." },
+          "404": { "description": "One of the cards is not yours." },
+          "409": { "description": "One of the cards is offered for trade." }
+        }
+      }
+    },
+    "/cards/craft": {
+      "post": {
+        "tags": ["Cards"],
+        "summary": "Craft a card",
+        "description": "Pays shards for a card of an image and rarity of your choice.",
+        "security": [{ "Bearer": [] }, { "ApiKey": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["imageId", "rarity"],
+                "properties": {
+                  "imageId": { "type": "integer", "format": "int64" },
+                  "rarity": { "type": "string", "enum": ["Common", "Uncommon", "Rare", "Epic", "Legendary"] }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Returns the card and your remaining shards.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/CraftDto" }
+              }
+            }
+          },
+          "401": { "description": "Authentication required." },
+          "404": { "description": "The image does not exist or cannot be a card." },
+          "409": { "description": "You do not have enough shards." }
+        }
+      }
+    },
+    "/trades": {
+      "get": {
+        "tags": ["Trades"],
+        "summary": "List the trade offers",
+        "security": [{ "Bearer": [] }, { "ApiKey": [] }],
+        "parameters": [
+          { "name": "scope", "in": "query", "schema": { "type": "string", "enum": ["All", "Acceptable", "Mine"], "default": "All" }, "description": "Acceptable only lists offers of others for which you own a matching card." },
+          { "name": "rarity", "in": "query", "schema": { "type": "string", "enum": ["Common", "Uncommon", "Rare", "Epic", "Legendary"] }, "description": "Rarity of the offered card." },
+          { "name": "imageId", "in": "query", "schema": { "type": "integer", "format": "int64" }, "description": "Image of the offered card." },
+          { "$ref": "#/components/parameters/Page" },
+          { "name": "pageSize", "in": "query", "schema": { "type": "integer", "minimum": 1, "maximum": 100, "default": 24 } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Returns the offers, newest first.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/PaginatedTradeDto" }
+              }
+            }
+          },
+          "401": { "description": "Authentication required." }
+        }
+      },
+      "post": {
+        "tags": ["Trades"],
+        "summary": "Offer a card",
+        "description": "Puts one of your cards on the table and says what you want for it. The card stays yours until somebody accepts.",
+        "security": [{ "Bearer": [] }, { "ApiKey": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["cardId", "wantedRarity"],
+                "properties": {
+                  "cardId": { "type": "integer", "format": "int64" },
+                  "wantedRarity": { "type": "string", "enum": ["Common", "Uncommon", "Rare", "Epic", "Legendary"], "description": "Lowest rarity you accept." },
+                  "wantedImageId": { "type": "integer", "format": "int64", "nullable": true, "description": "Only accept a card of this image." }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Returns the offer.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/TradeDto" }
+              }
+            }
+          },
+          "401": { "description": "Authentication required." },
+          "404": { "description": "The card is not yours, or the image does not exist." },
+          "409": { "description": "The card is already offered, or you have too many open offers." }
+        }
+      }
+    },
+    "/trades/{id}": {
+      "delete": {
+        "tags": ["Trades"],
+        "summary": "Withdraw an offer",
+        "security": [{ "Bearer": [] }, { "ApiKey": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer", "format": "int64" } }
+        ],
+        "responses": {
+          "204": { "description": "The offer is gone, the card is still yours." },
+          "401": { "description": "Authentication required." },
+          "404": { "description": "Offer with ID {id} not found." }
+        }
+      }
+    },
+    "/trades/{id}/accept": {
+      "post": {
+        "tags": ["Trades"],
+        "summary": "Accept an offer",
+        "description": "Swaps the offered card for one of yours at once. Print numbers do not change.",
+        "security": [{ "Bearer": [] }, { "ApiKey": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer", "format": "int64" } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["cardId"],
+                "properties": {
+                  "cardId": { "type": "integer", "format": "int64", "description": "The card you give." }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Returns the card you received.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/AcceptTradeDto" }
+              }
+            }
+          },
+          "400": { "description": "It is your own offer." },
+          "401": { "description": "Authentication required." },
+          "404": { "description": "The offer is gone, or the card is not yours." },
+          "409": { "description": "The card does not match what the offer asks for, or is offered for trade itself." }
+        }
+      }
+    },
+    "/arena/pair": {
+      "get": {
+        "tags": ["Arena"],
+        "summary": "Get two images to choose from",
+        "description": "The pair stays the same until you vote or skip it.",
+        "security": [{ "Bearer": [] }, { "ApiKey": [] }],
+        "parameters": [
+          { "name": "skip", "in": "query", "schema": { "type": "boolean", "default": false }, "description": "Deal a new pair." }
+        ],
+        "responses": {
+          "200": {
+            "description": "Returns the pair.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ArenaPairDto" }
+              }
+            }
+          },
+          "401": { "description": "Authentication required." }
+        }
+      }
+    },
+    "/arena/votes": {
+      "post": {
+        "tags": ["Arena"],
+        "summary": "Vote for an image",
+        "description": "Only accepts the pair that was dealt to you, once. Ratings follow the Elo system and start at 1000. The first votes of a day earn a bonus pack.",
+        "security": [{ "Bearer": [] }, { "ApiKey": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["winnerId", "loserId"],
+                "properties": {
+                  "winnerId": { "type": "integer", "format": "int64" },
+                  "loserId": { "type": "integer", "format": "int64" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Returns the new ratings and the next pair.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ArenaVoteDto" }
+              }
+            }
+          },
+          "401": { "description": "Authentication required." },
+          "409": { "description": "The pair was already decided, never dealt to you, or one of the images is gone." }
+        }
+      }
+    },
+    "/arena/leaderboard": {
+      "get": {
+        "tags": ["Arena"],
+        "summary": "List the best rated images",
+        "description": "`GET /images?orderBy=Rating` sorts the whole gallery the same way and takes all filters.",
+        "parameters": [
+          { "$ref": "#/components/parameters/Page" },
+          { "name": "pageSize", "in": "query", "schema": { "type": "integer", "minimum": 1, "maximum": 100, "default": 24 } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Returns the images with rank, rating, wins and losses.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/PaginatedArenaEntryDto" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/profiles": {
+      "get": {
+        "tags": ["Profiles"],
+        "summary": "List the public collectors",
+        "description": "Only lists users who made their profile public.",
+        "parameters": [
+          { "name": "orderBy", "in": "query", "schema": { "type": "string", "enum": ["Distinct", "Legendaries"], "default": "Distinct" } },
+          { "$ref": "#/components/parameters/Page" },
+          { "name": "pageSize", "in": "query", "schema": { "type": "integer", "minimum": 1, "maximum": 100, "default": 30 } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Returns the collectors.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/PaginatedProfileEntryDto" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/profiles/{id}": {
+      "get": {
+        "tags": ["Profiles"],
+        "summary": "Get a public profile",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer", "format": "int64" }, "description": "User id." }
+        ],
+        "responses": {
+          "200": {
+            "description": "Returns the profile.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ProfileDto" }
+              }
+            }
+          },
+          "404": { "description": "The user does not exist or has no public profile." }
         }
       }
     },
@@ -1845,7 +2672,7 @@
       "PageSize": { "name": "pageSize", "in": "query", "schema": { "type": "integer" } },
       "IsNsfw": { "name": "isNsfw", "in": "query", "schema": { "type": "string", "enum": ["False", "True", "All"], "default": "False" } },
       "IsAnimated": { "name": "isAnimated", "in": "query", "schema": { "type": "string", "enum": ["False", "True", "All"], "default": "All" } },
-      "OrderBy": { "name": "orderBy", "in": "query", "schema": { "type": "string", "enum": ["Random", "UploadedAt", "Favorites", "Trending", "AddedToAlbum"], "default": "Random" }, "description": "Trending sorts by favorites added during the last seven days." },
+      "OrderBy": { "name": "orderBy", "in": "query", "schema": { "type": "string", "enum": ["Random", "UploadedAt", "Favorites", "Trending", "Rating", "AddedToAlbum"], "default": "Random" }, "description": "Trending sorts by favorites added during the last seven days, Rating by the ranking of the arena." },
       "Orientation": { "name": "orientation", "in": "query", "schema": { "type": "string", "enum": ["All", "Landscape", "Portrait", "Square"], "default": "All" } },
       "Color": { "name": "color", "in": "query", "schema": { "type": "string", "pattern": "^#?[0-9A-Fa-f]{6}$" }, "description": "Only images whose dominant color is close to this hex color, e.g. #F4A6C1." },
       "ColorTolerance": { "name": "colorTolerance", "in": "query", "schema": { "type": "integer", "minimum": 1, "maximum": 100, "default": 15 }, "description": "How far the dominant color may be from color, in percent of the largest possible distance." },
@@ -1866,7 +2693,7 @@
         "properties": {
           "id": { "type": "integer", "format": "int64" },
           "name": { "type": "string" },
-          "avatarUrl": { "type": "string" }
+          "avatarUrl": { "type": "string", "nullable": true }
         }
       },
       "UserDto": {
@@ -1875,7 +2702,7 @@
           "id": { "type": "integer", "format": "int64" },
           "name": { "type": "string" },
           "discordId": { "type": "string" },
-          "avatarUrl": { "type": "string" },
+          "avatarUrl": { "type": "string", "nullable": true },
           "role": { "$ref": "#/components/schemas/Role" },
           "isBlacklisted": { "type": "boolean" },
           "blacklistReason": { "type": "string", "nullable": true },
@@ -2200,6 +3027,373 @@
           }
         }
       },
+      "CardRarity": { "type": "string", "enum": ["Common", "Uncommon", "Rare", "Epic", "Legendary"] },
+      "CardDto": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "integer", "format": "int64" },
+          "rarity": { "$ref": "#/components/schemas/CardRarity" },
+          "print": { "type": "integer", "description": "Print number of this image, starting at 1." },
+          "source": { "type": "string", "enum": ["Pack", "Crafted", "Trade"] },
+          "obtainedAt": { "type": "string", "format": "date-time" },
+          "copies": { "type": "integer", "format": "int64", "description": "Your cards of the same image." },
+          "isOffered": { "type": "boolean" },
+          "recycleValue": { "type": "integer" },
+          "image": { "$ref": "#/components/schemas/ImageDto" }
+        }
+      },
+      "CardRulesDto": {
+        "type": "object",
+        "properties": {
+          "enabled": { "type": "boolean" },
+          "cardsPerPack": { "type": "integer" },
+          "packIntervalSeconds": { "type": "integer", "format": "int64" },
+          "maxStoredPacks": { "type": "integer" },
+          "packsToLegendary": { "type": "integer", "description": "A Legendary card is guaranteed after this many packs without one." },
+          "arenaDailyGoal": { "type": "integer" },
+          "themeMinImages": { "type": "integer" },
+          "rarities": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "rarity": { "$ref": "#/components/schemas/CardRarity" },
+                "chance": { "type": "number", "description": "Chance of each of the first four cards, 0 to 1." },
+                "lastCardChance": { "type": "number", "description": "Chance of the last card." },
+                "recycleValue": { "type": "integer" },
+                "craftCost": { "type": "integer" }
+              }
+            }
+          }
+        }
+      },
+      "PackStatusDto": {
+        "type": "object",
+        "properties": {
+          "available": { "type": "integer", "description": "Stored and bonus packs together." },
+          "stored": { "type": "integer" },
+          "maxStored": { "type": "integer" },
+          "bonus": { "type": "integer" },
+          "nextPackAt": { "type": "string", "format": "date-time", "nullable": true, "description": "Null while the store is full." },
+          "serverTime": { "type": "string", "format": "date-time" },
+          "shards": { "type": "integer" },
+          "packsOpened": { "type": "integer", "format": "int64" },
+          "packsUntilLegendary": { "type": "integer" },
+          "arenaVotesToday": { "type": "integer" },
+          "arenaVotesForBonusPack": { "type": "integer" }
+        }
+      },
+      "OpenPackDto": {
+        "type": "object",
+        "properties": {
+          "cards": { "type": "array", "items": { "allOf": [{ "$ref": "#/components/schemas/CardDto" }, { "type": "object", "properties": { "isNew": { "type": "boolean", "description": "Your first card of this image." } } }] } },
+          "theme": { "type": "string", "nullable": true },
+          "packs": { "$ref": "#/components/schemas/PackStatusDto" }
+        }
+      },
+      "AchievementDto": {
+        "type": "object",
+        "properties": {
+          "key": { "type": "string" },
+          "name": { "type": "string" },
+          "description": { "type": "string" },
+          "progress": { "type": "integer", "format": "int64" },
+          "goal": { "type": "integer", "format": "int64" },
+          "done": { "type": "boolean" }
+        }
+      },
+      "RarityCountDto": {
+        "type": "object",
+        "properties": {
+          "rarity": { "$ref": "#/components/schemas/CardRarity" },
+          "count": { "type": "integer", "format": "int64" }
+        }
+      },
+      "CardSummaryDto": {
+        "type": "object",
+        "properties": {
+          "cards": { "type": "integer", "format": "int64" },
+          "distinct": { "type": "integer", "format": "int64" },
+          "poolSize": { "type": "integer", "description": "Images that can be a card." },
+          "rarities": { "type": "array", "items": { "$ref": "#/components/schemas/RarityCountDto" } },
+          "duplicates": {
+            "type": "object",
+            "properties": {
+              "count": { "type": "integer", "format": "int64" },
+              "shards": { "type": "integer", "format": "int64" }
+            }
+          },
+          "openTrades": { "type": "integer", "format": "int64" },
+          "packs": { "$ref": "#/components/schemas/PackStatusDto" },
+          "achievements": { "type": "array", "items": { "$ref": "#/components/schemas/AchievementDto" } }
+        }
+      },
+      "TagRefDto": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "integer", "format": "int64" },
+          "name": { "type": "string" },
+          "slug": { "type": "string" }
+        }
+      },
+      "CardSetDto": {
+        "type": "object",
+        "properties": {
+          "tag": { "$ref": "#/components/schemas/TagRefDto" },
+          "owned": { "type": "integer", "format": "int64" },
+          "total": { "type": "integer", "format": "int64" },
+          "canTheme": { "type": "boolean", "description": "The tag has enough images for a theme pack." }
+        }
+      },
+      "RecycleDto": {
+        "type": "object",
+        "properties": {
+          "recycled": { "type": "integer" },
+          "gained": { "type": "integer" },
+          "shards": { "type": "integer" }
+        }
+      },
+      "CraftDto": {
+        "type": "object",
+        "properties": {
+          "card": { "$ref": "#/components/schemas/CardDto" },
+          "shards": { "type": "integer" }
+        }
+      },
+      "ImageCardDto": {
+        "type": "object",
+        "properties": {
+          "imageId": { "type": "integer", "format": "int64" },
+          "printed": { "type": "integer" },
+          "collectors": { "type": "integer", "format": "int64" },
+          "rarities": { "type": "array", "items": { "$ref": "#/components/schemas/RarityCountDto" } },
+          "arena": {
+            "nullable": true,
+            "type": "object",
+            "properties": {
+              "rating": { "type": "integer" },
+              "wins": { "type": "integer" },
+              "losses": { "type": "integer" },
+              "rank": { "type": "integer", "format": "int64" }
+            }
+          },
+          "owned": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": { "type": "integer", "format": "int64" },
+                "rarity": { "$ref": "#/components/schemas/CardRarity" },
+                "print": { "type": "integer" }
+              }
+            }
+          }
+        }
+      },
+      "TradeDto": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "integer", "format": "int64" },
+          "card": { "$ref": "#/components/schemas/CardDto" },
+          "wantedRarity": { "$ref": "#/components/schemas/CardRarity" },
+          "wantedImage": {
+            "nullable": true,
+            "allOf": [
+              { "$ref": "#/components/schemas/ImageDto" }
+            ]
+          },
+          "owner": {
+            "nullable": true,
+            "description": "Only set when the owner has a public profile, or for your own offers.",
+            "allOf": [
+              { "$ref": "#/components/schemas/UserMinimalDto" }
+            ]
+          },
+          "isMine": { "type": "boolean" },
+          "canAccept": { "type": "boolean" },
+          "createdAt": { "type": "string", "format": "date-time" }
+        }
+      },
+      "AcceptTradeDto": {
+        "type": "object",
+        "properties": {
+          "received": { "$ref": "#/components/schemas/CardDto" }
+        }
+      },
+      "ArenaContenderDto": {
+        "type": "object",
+        "properties": {
+          "rating": { "type": "integer" },
+          "image": { "$ref": "#/components/schemas/ImageDto" }
+        }
+      },
+      "ArenaPairDto": {
+        "type": "object",
+        "properties": {
+          "left": { "$ref": "#/components/schemas/ArenaContenderDto" },
+          "right": { "$ref": "#/components/schemas/ArenaContenderDto" },
+          "votesToday": { "type": "integer" },
+          "dailyGoal": { "type": "integer" },
+          "votesForBonusPack": { "type": "integer" },
+          "totalVotes": { "type": "integer", "format": "int64" },
+          "availablePacks": { "type": "integer" }
+        }
+      },
+      "ArenaChangeDto": {
+        "type": "object",
+        "properties": {
+          "imageId": { "type": "integer", "format": "int64" },
+          "before": { "type": "integer" },
+          "after": { "type": "integer" }
+        }
+      },
+      "ArenaVoteDto": {
+        "type": "object",
+        "properties": {
+          "winner": { "$ref": "#/components/schemas/ArenaChangeDto" },
+          "loser": { "$ref": "#/components/schemas/ArenaChangeDto" },
+          "bonusPack": { "type": "boolean" },
+          "next": {
+            "nullable": true,
+            "allOf": [
+              { "$ref": "#/components/schemas/ArenaPairDto" }
+            ]
+          }
+        }
+      },
+      "ArenaEntryDto": {
+        "type": "object",
+        "properties": {
+          "rank": { "type": "integer", "format": "int64" },
+          "rating": { "type": "integer" },
+          "wins": { "type": "integer" },
+          "losses": { "type": "integer" },
+          "image": { "$ref": "#/components/schemas/ImageDto" }
+        }
+      },
+      "ProfileSettingsDto": {
+        "type": "object",
+        "properties": {
+          "isPublic": { "type": "boolean" },
+          "showcase": { "type": "array", "items": { "$ref": "#/components/schemas/CardDto" } }
+        }
+      },
+      "ProfileDto": {
+        "type": "object",
+        "properties": {
+          "user": { "$ref": "#/components/schemas/UserMinimalDto" },
+          "stats": {
+            "type": "object",
+            "properties": {
+              "cards": { "type": "integer", "format": "int64" },
+              "distinct": { "type": "integer", "format": "int64" },
+              "legendaries": { "type": "integer", "format": "int64" },
+              "packsOpened": { "type": "integer", "format": "int64" },
+              "trades": { "type": "integer", "format": "int64" },
+              "arenaVotes": { "type": "integer", "format": "int64" },
+              "uploads": { "type": "integer", "format": "int64" }
+            }
+          },
+          "showcase": { "type": "array", "items": { "$ref": "#/components/schemas/CardDto" } },
+          "achievements": { "type": "array", "items": { "$ref": "#/components/schemas/AchievementDto" } }
+        }
+      },
+      "ProfileEntryDto": {
+        "type": "object",
+        "properties": {
+          "rank": { "type": "integer", "format": "int64" },
+          "user": { "$ref": "#/components/schemas/UserMinimalDto" },
+          "distinct": { "type": "integer", "format": "int64" },
+          "legendaries": { "type": "integer", "format": "int64" }
+        }
+      },
+      "FollowListDto": {
+        "type": "object",
+        "properties": {
+          "tags": { "type": "array", "items": { "type": "object", "properties": { "id": { "type": "integer", "format": "int64" }, "name": { "type": "string" }, "slug": { "type": "string" }, "followedAt": { "type": "string", "format": "date-time" } } } },
+          "artists": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": { "type": "integer", "format": "int64" },
+                "name": { "type": "string" },
+                "followedAt": { "type": "string", "format": "date-time" }
+              }
+            }
+          },
+          "newImages": { "type": "integer", "format": "int64" },
+          "seenAt": { "type": "string", "format": "date-time", "nullable": true }
+        }
+      },
+      "ImageSearchDto": {
+        "type": "object",
+        "properties": {
+          "perceptualHash": { "type": "string" },
+          "dominantColor": { "type": "string" },
+          "width": { "type": "integer" },
+          "height": { "type": "integer" },
+          "hiddenNsfwMatches": { "type": "integer", "description": "Matches left out by isNsfw." },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "match": { "type": "string", "enum": ["Same", "Close", "Similar"] },
+                "distance": { "type": "integer" },
+                "similarity": { "type": "number", "description": "0 to 1." },
+                "image": { "$ref": "#/components/schemas/ImageDto" }
+              }
+            }
+          }
+        }
+      },
+      "AlbumShareDto": {
+        "type": "object",
+        "properties": {
+          "isShared": { "type": "boolean" },
+          "token": { "type": "string", "nullable": true },
+          "url": { "type": "string", "nullable": true },
+          "createdAt": { "type": "string", "format": "date-time", "nullable": true }
+        }
+      },
+      "SharedAlbumDto": {
+        "type": "object",
+        "properties": {
+          "name": { "type": "string" },
+          "description": { "type": "string" },
+          "imageCount": { "type": "integer", "format": "int64" },
+          "nsfwCount": { "type": "integer", "format": "int64" },
+          "sharedAt": { "type": "string", "format": "date-time" }
+        }
+      },
+      "RecommendationsDto": {
+        "allOf": [
+          { "$ref": "#/components/schemas/PaginatedImageDto" },
+          {
+            "type": "object",
+            "properties": {
+              "personalized": { "type": "boolean" },
+              "basedOn": {
+                "type": "object",
+                "properties": {
+                  "tags": { "type": "array", "items": { "$ref": "#/components/schemas/TagRefDto" } },
+                  "artists": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": { "type": "integer", "format": "int64" },
+                        "name": { "type": "string" }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        ]
+      },
       "PaginatedImageDto": { "$ref": "#/components/schemas/PaginatedList" },
       "PaginatedTagDto": { "$ref": "#/components/schemas/PaginatedList" },
       "PaginatedArtistDto": { "$ref": "#/components/schemas/PaginatedList" },
@@ -2208,6 +3402,61 @@
       "PaginatedReportDto": { "$ref": "#/components/schemas/PaginatedList" },
       "PaginatedReviewTaskDto": { "$ref": "#/components/schemas/PaginatedList" },
       "PaginatedStorageDiffDto": { "$ref": "#/components/schemas/PaginatedList" },
+      "PaginatedCardDto": {
+        "allOf": [
+          { "$ref": "#/components/schemas/PaginatedList" },
+          {
+            "type": "object",
+            "properties": {
+              "items": { "type": "array", "items": { "$ref": "#/components/schemas/CardDto" } }
+            }
+          }
+        ]
+      },
+      "PaginatedCardSetDto": {
+        "allOf": [
+          { "$ref": "#/components/schemas/PaginatedList" },
+          {
+            "type": "object",
+            "properties": {
+              "items": { "type": "array", "items": { "$ref": "#/components/schemas/CardSetDto" } }
+            }
+          }
+        ]
+      },
+      "PaginatedTradeDto": {
+        "allOf": [
+          { "$ref": "#/components/schemas/PaginatedList" },
+          {
+            "type": "object",
+            "properties": {
+              "items": { "type": "array", "items": { "$ref": "#/components/schemas/TradeDto" } }
+            }
+          }
+        ]
+      },
+      "PaginatedArenaEntryDto": {
+        "allOf": [
+          { "$ref": "#/components/schemas/PaginatedList" },
+          {
+            "type": "object",
+            "properties": {
+              "items": { "type": "array", "items": { "$ref": "#/components/schemas/ArenaEntryDto" } }
+            }
+          }
+        ]
+      },
+      "PaginatedProfileEntryDto": {
+        "allOf": [
+          { "$ref": "#/components/schemas/PaginatedList" },
+          {
+            "type": "object",
+            "properties": {
+              "items": { "type": "array", "items": { "$ref": "#/components/schemas/ProfileEntryDto" } }
+            }
+          }
+        ]
+      },
       "PaginatedList": {
         "type": "object",
         "properties": {

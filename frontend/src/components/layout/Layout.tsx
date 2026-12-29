@@ -5,7 +5,7 @@ import {
     Sun, Moon, MoonStar, Menu, X, LogOut, Upload as UploadIcon,
     Home, Image as ImageIcon, Tag as TagIcon, Wallpaper,
     User as UserIcon, Library, ChevronDown, Palette, Key, Users as UsersIcon, Flag, BarChart, Monitor, HardDrive, GitPullRequest, Megaphone,
-    LucideIcon, Sparkles, History, WandSparkles, Search, Info, Shield, Mail, EyeOff, BookOpen, FlaskConical,
+    LucideIcon, Sparkles, History, Compass, WalletCards, ImageUp, WandSparkles, Search, Info, Shield, Mail, EyeOff, BookOpen, FlaskConical,
 } from 'lucide-react';
 import { useState, useEffect, useRef, Suspense, ReactNode, ButtonHTMLAttributes, lazy } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
@@ -32,6 +32,8 @@ import CdnMenuOptions from '../CdnMenuOptions';
 import { WELCOME_EVENT, shouldWelcome, takeDesignHint } from '../../utils/welcome';
 import { CDN_OPTIONS } from '../../utils/cdn';
 import VersionLink from '../VersionLink';
+import { useFollows, usePackStatus } from '../../hooks/useCards';
+import { cardsEnabled } from '../../utils/cards';
 
 const CommandPalette = lazy(() => import('../CommandPalette'));
 const ShortcutsDialog = lazy(() => import('../ShortcutsDialog'));
@@ -42,6 +44,7 @@ interface NavEntry {
     label: string;
     icon: LucideIcon;
     to: string;
+    badge?: number;
 }
 
 interface FooterLink {
@@ -187,9 +190,14 @@ const Layout = () => {
     const discordServerUrl = getEnv('VITE_DISCORD_SERVER_URL');
     const showContact = !!contactEmail || !!safeExternalUrl(discordServerUrl);
 
+    const { data: packs } = usePackStatus();
+    const { data: follows } = useFollows();
+
     const tabs: NavEntry[] = [
         { key: 'home', to: '/', label: 'Home', icon: Home },
         { key: 'gallery', to: '/gallery', label: 'Gallery', icon: ImageIcon },
+        { key: 'for-you', to: '/for-you', label: 'For you', icon: Compass, badge: follows?.newImages },
+        ...(cardsEnabled() ? [{ key: 'cards', to: '/cards', label: 'Cards', icon: WalletCards, badge: packs?.available }] : []),
         { key: 'studio', to: '/studio', label: 'Wallpapers', icon: Wallpaper },
         { key: 'albums', to: '/albums', label: 'Albums', icon: Library },
         { key: 'tags', to: '/tags', label: 'Tags', icon: TagIcon },
@@ -214,6 +222,12 @@ const Layout = () => {
 
     const destinations: PaletteDestination[] = [
         ...tabs,
+        { key: 'image-search', to: '/image-search', label: 'Search by image', icon: ImageUp },
+        ...(cardsEnabled() ? [
+            { key: 'arena', to: '/cards/arena', label: 'Arena', icon: WalletCards },
+            { key: 'collection', to: '/cards/collection', label: 'Card collection', icon: WalletCards },
+            { key: 'trades', to: '/cards/trades', label: 'Card trades', icon: WalletCards },
+        ] : []),
         ...(user ? [
             { key: 'account', to: '/account', label: 'Account', icon: UserIcon },
             { key: 'my-albums', to: '/albums', label: 'My Albums', icon: Library },
@@ -367,6 +381,7 @@ const Layout = () => {
                                 <DropdownItem to="/account" icon={<UserIcon size={16} />}>Account</DropdownItem>
                                 <DropdownItem to="/upload" icon={<UploadIcon size={16} />}>Upload Image</DropdownItem>
                                 <DropdownItem to="/albums" icon={<Library size={16} />}>My Albums</DropdownItem>
+                                {cardsEnabled() && <DropdownItem to="/cards/collection" icon={<WalletCards size={16} />}>My Cards</DropdownItem>}
                                 <DropdownItem to="/api-keys" icon={<Key size={16} />}>API Keys</DropdownItem>
                                 {!isModOrAdmin && (
                                     <>
@@ -455,10 +470,11 @@ const Layout = () => {
                             </HeaderIconButton>
                         </div>
                         <nav aria-label="Main navigation" className="flex-1 space-y-1 overflow-y-auto overscroll-contain px-3 py-2">
-                            {tabs.map(({ key, to, label, icon: Icon }) => (
+                            {tabs.map(({ key, to, label, icon: Icon, badge = 0 }) => (
                                 <Link key={key} to={to} onClick={closeDrawer} aria-current={isActive(location.pathname, to) ? 'page' : undefined} className="nav-item">
                                     <Icon size={20} strokeWidth={2} aria-hidden="true" className="shrink-0" />
                                     <span className="truncate">{label}</span>
+                                    <CountBadge count={badge} tone="brand" />
                                 </Link>
                             ))}
                             <p className="nav-group" aria-hidden="true">About</p>
@@ -471,10 +487,11 @@ const Layout = () => {
 
             <div className="mx-auto flex max-w-[100rem] items-start px-2 pb-4 sm:px-4 lg:px-8 lg:pb-8">
                 <nav aria-label="Main navigation" className="sticky top-8 z-10 -mr-px hidden w-[10.5rem] shrink-0 flex-col gap-1.5 pt-10 lg:flex">
-                    {tabs.map(({ key, to, label, icon: Icon }) => (
+                    {tabs.map(({ key, to, label, icon: Icon, badge = 0 }) => (
                         <Link key={key} to={to} aria-current={isActive(location.pathname, to) ? 'page' : undefined} className="index-tab">
                             <Icon size={19} strokeWidth={2.1} aria-hidden="true" className="shrink-0" />
                             <span className="truncate">{label}</span>
+                            <CountBadge count={badge} tone="brand" />
                         </Link>
                     ))}
                 </nav>

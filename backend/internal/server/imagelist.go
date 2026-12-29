@@ -23,12 +23,17 @@ const trendingJoin = ` LEFT JOIN (SELECT tai."ImageId" AS iid, COUNT(*) AS cnt F
 
 const trendingOrder = ` ORDER BY COALESCE(tr.cnt, 0) DESC, i."UploadedAt" DESC, i."Id" DESC`
 
+const ratingJoin = ` LEFT JOIN "ArenaRatings" arr ON arr."ImageId" = i."Id" AND arr."Wins" + arr."Losses" > 0`
+
+const ratingOrder = ` ORDER BY COALESCE(arr."Rating", 1000) DESC, i."UploadedAt" DESC, i."Id" DESC`
+
 type listOrder uint8
 
 const (
 	orderNewest listOrder = iota
 	orderFavorites
 	orderTrending
+	orderRating
 )
 
 func listOrderOf(f *imageFilter) listOrder {
@@ -37,6 +42,8 @@ func listOrderOf(f *imageFilter) listOrder {
 		return orderFavorites
 	case "Trending":
 		return orderTrending
+	case "Rating":
+		return orderRating
 	}
 	return orderNewest
 }
@@ -60,7 +67,7 @@ func cacheableImageFilter(f *imageFilter, ident *auth.Identity) bool {
 		return false
 	}
 	switch f.orderBy {
-	case "Random", "UploadedAt", "Favorites", "Trending":
+	case "Random", "UploadedAt", "Favorites", "Trending", "Rating":
 		return true
 	}
 	return false
@@ -97,6 +104,8 @@ func imageListKey(f *imageFilter, order listOrder) string {
 		b.WriteString("favorites")
 	case orderTrending:
 		b.WriteString("trending")
+	case orderRating:
+		b.WriteString("rating")
 	}
 	return b.String()
 }
@@ -179,6 +188,9 @@ func (s *Server) buildImageList(ctx context.Context, f *imageFilter, order listO
 	}
 	if order == orderTrending {
 		query = `SELECT i."Id" FROM "Images" i` + trendingJoin + whereClause(conds) + trendingOrder
+	}
+	if order == orderRating {
+		query = `SELECT i."Id" FROM "Images" i` + ratingJoin + whereClause(conds) + ratingOrder
 	}
 	rows, err := s.db.Query(ctx, query, append([]any{pgx.QueryExecModeCacheDescribe}, args...)...)
 	if err != nil {
@@ -345,6 +357,9 @@ func (s *Server) queryImagePage(ctx context.Context, f *imageFilter, ident *auth
 	case "Trending":
 		from += trendingJoin
 		order = trendingOrder
+	case "Rating":
+		from += ratingJoin
+		order = ratingOrder
 	case "AddedToAlbum":
 		order = ` ORDER BY ai."AddedAt" DESC, i."Id" DESC`
 	default:

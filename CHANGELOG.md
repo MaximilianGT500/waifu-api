@@ -1,5 +1,37 @@
 # Changelog
 
+## 11.0.0 — Trading cards · 2026-12-29
+
+The gallery becomes a game. Open packs, complete sets, trade with others and decide in the arena which image wins. Also new: search with a picture, follow tags and artists, and share an album with a link.
+
+### Upgrade
+
+- Back up the database first. The API adds the new tables on the first start and does not change existing rows. If the database user must not create tables, run `docker compose run --rm backend migrate` with one that may; until then the new features answer with `503` and everything else works.
+- No setting is required. To run without the game, take the new `docker-compose.yml` and set `CARDS_ENABLED=false` in `.env`.
+- All four images belong together: the search by image needs the new gateway.
+
+### Trading cards
+
+- **Packs:** every 12 hours a free pack with five cards made from images of the gallery, in five rarities from Common to Legendary. New collectors start with three. A theme pack only holds images of one tag. A Legendary card is guaranteed after 30 packs without one. Packs are never sold, and the odds are on the page.
+- **Print numbers:** the cards of an image are numbered. No. 1 exists once.
+- **Collection:** filter and sort your cards, see every tag as a set with its progress, and collect 14 achievements.
+- **Shards:** recycle duplicates and craft exactly the card you miss.
+- **Trades:** offer one card for another, by rarity or by image. The swap happens the moment somebody accepts.
+- **Arena:** two images, one vote. The votes make a ranking that also sorts the gallery ("Arena ranking"). Ten votes a day earn a bonus pack.
+- **Public profiles:** off by default. Yours can show your statistics, achievements and nine cards. Trade offers only show your name if your profile is public.
+- Every image page shows how often the image was printed, its arena record and your cards of it.
+- Works with the keyboard and with screen readers. The effects follow the switch for animations. Cards need the Collector or Manga design; Classic offers the switch.
+
+### Added
+
+- **Search by image** at `/image-search`: choose, drop or paste a picture to find it in the gallery, even if yours is smaller, recompressed or edited. The file is only compared, not stored. API: `POST /images/search`.
+- **Follow** tags and artists. **For you** shows their new images and suggestions based on your favorites.
+- **Share an album** with a link. Nobody needs an account to open it, your name is not shown, and you can turn the link off at any time.
+- 35 new API endpoints, all in the API reference, and documentation pages for trading cards, the search by image, and following and sharing.
+- `GET /images?orderBy=Rating` sorts by the arena ranking.
+- The account export contains your cards, offers, game statistics, follows and shared albums. The privacy page describes the new data.
+- Settings: `CARDS_ENABLED`, `CARDS_PACK_INTERVAL_MINUTES`, `CARDS_MAX_STORED_PACKS`, `CARDS_MAX_TRADE_OFFERS_PER_USER`, `ARENA_DAILY_GOAL` and `FOLLOW_MAX_PER_USER`.
+
 ## 10.0.0 — Automatic releases and ready-made images · 2026-12-24
 
 Pushing a new version to `main` now publishes everything: images, tag and GitHub release. A server needs two files, `docker-compose.yml` and `.env`, and an empty database is set up by the API itself.

@@ -71,6 +71,11 @@ sleep 1
 
 expect 'image by number' '"dominantColor":"#aabbcc"' "$(curl -fsS "$API/images/1")"
 expect 'redirect to a random image' 302 "$(status "$API/images/random?orientation=Portrait")"
+expect 'pack rules' '"enabled":true' "$(curl -fsS "$API/packs/rules")"
+expect 'image as a card' '"printed":0' "$(curl -fsS "$API/images/1/card")"
+expect 'arena ranking' '"items":[]' "$(curl -fsS "$API/arena/leaderboard")"
+head -c 2000000 /dev/zero > "$WORK/large.png"
+expect 'large files reach the search by image' 400 "$(status -F "file=@$WORK/large.png" "$API/images/search")"
 expect 'openapi' "\"version\": \"$EXPECTED\"" "$(curl -fsS "$API/openapi/v1.json")"
 expect 'website' '<div id="root">' "$(curl -fsS "$WEB/gallery")"
 expect 'website settings' "$API" "$(curl -fsS "$WEB/config.js")"

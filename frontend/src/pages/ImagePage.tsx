@@ -25,6 +25,7 @@ import ApiRequestDialog from '../components/modals/ApiRequestDialog';
 import NsfwWarning from '../components/NsfwWarning';
 import Lightbox from '../components/Lightbox';
 import RelatedImages from '../components/RelatedImages';
+import ImageCardPanel from '../components/cards/ImageCardPanel';
 import SimilarImages from '../components/SimilarImages';
 import ColorPalette from '../components/ColorPalette';
 import { sfx } from '../utils/sfx';
@@ -632,6 +633,8 @@ const ImageView = ({ id }: { id: string }) => {
                 )}
               </dl>
             </div>
+
+            {!image.isNsfw && image.reviewStatus === ReviewStatus.Accepted && <ImageCardPanel image={image} />}
 
             <section aria-labelledby="image-artists">
               <h2 id="image-artists" className="mb-2.5 text-sm font-bold">

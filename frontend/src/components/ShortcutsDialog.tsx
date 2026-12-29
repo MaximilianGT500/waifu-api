@@ -51,6 +51,13 @@ const ShortcutsDialog = ({ isOpen, onClose }: ShortcutsDialogProps) => {
             ],
         },
         {
+            title: 'Arena',
+            items: [
+                [['←', '→'], 'Vote for the left / right image'],
+                [['S'], 'Skip the duel'],
+            ],
+        },
+        {
             title: 'API playground',
             items: [
                 [[mod, 'Enter'], 'Send the request'],

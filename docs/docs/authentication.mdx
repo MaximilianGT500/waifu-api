@@ -36,7 +36,7 @@ export const ApiKeyExample = () => {
 
 <ApiKeyExample />
 
-API keys are the recommended method for programmatic access. You can list and revoke your keys via the `/auth/api-keys` endpoints with either method. Creating a key or changing its description/expiration requires a website session (JWT) – an API key cannot mint new keys. Likewise, changing user roles or bans and deleting files through the storage diff require a website session, even for administrators (`403` with an API key). A leaked key therefore cannot be used to persist access: revoking it ends it.
+API keys are the recommended method for programmatic access. You can list and revoke your keys via the `/auth/api-keys` endpoints with either method. Creating a key or changing its description/expiration requires a website session (JWT) – an API key cannot mint new keys. Likewise, changing your public profile, user roles or bans and deleting files through the storage diff require a website session, even for administrators (`403` with an API key). A leaked key therefore cannot be used to persist access: revoking it ends it.
 
 Requests with an invalid, expired or revoked key are treated as anonymous (endpoints that require authentication answer `401`).
 

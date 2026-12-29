@@ -30,6 +30,17 @@ const ArtistPage = lazy(() => import('./pages/ArtistPage'))
 const TagPage = lazy(() => import('./pages/TagPage'))
 const Account = lazy(() => import('./pages/Account'))
 const Playground = lazy(() => import('./pages/Playground'))
+const ForYou = lazy(() => import('./pages/ForYou'))
+const ImageSearch = lazy(() => import('./pages/ImageSearch'))
+const SharedAlbum = lazy(() => import('./pages/SharedAlbum'))
+const CollectorProfile = lazy(() => import('./pages/CollectorProfile'))
+const CardsLayout = lazy(() => import('./pages/cards/CardsLayout'))
+const Packs = lazy(() => import('./pages/cards/Packs'))
+const Collection = lazy(() => import('./pages/cards/Collection'))
+const Sets = lazy(() => import('./pages/cards/Sets'))
+const Trades = lazy(() => import('./pages/cards/Trades'))
+const Arena = lazy(() => import('./pages/cards/Arena'))
+const Collectors = lazy(() => import('./pages/cards/Collectors'))
 
 function App() {
     const selectedCdn = useSelectedCdn();
@@ -49,6 +60,18 @@ function App() {
                 <Route path="artists" element={<Artists />} />
                 <Route path="artists/:id" element={<ArtistPage />} />
                 <Route path="playground" element={<Playground />} />
+                <Route path="for-you" element={<ForYou />} />
+                <Route path="image-search" element={<ImageSearch />} />
+                <Route path="shared/:token" element={<SharedAlbum />} />
+                <Route path="cards" element={<CardsLayout />}>
+                    <Route index element={<Packs />} />
+                    <Route path="collection" element={<Collection />} />
+                    <Route path="sets" element={<Sets />} />
+                    <Route path="trades" element={<Trades />} />
+                    <Route path="arena" element={<Arena />} />
+                    <Route path="collectors" element={<Collectors />} />
+                </Route>
+                <Route path="collectors/:id" element={<CollectorProfile />} />
                 <Route path="login" element={<Login />} />
                 <Route path="upload" element={<Upload />} />
                 <Route path="review" element={<Review />} />

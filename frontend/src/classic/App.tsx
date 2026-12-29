@@ -27,6 +27,7 @@ const Privacy = lazy(() => import('./pages/Privacy'))
 const SiteBannerSettings = lazy(() => import('./pages/SiteBannerSettings'))
 const NotFound = lazy(() => import('./pages/NotFound'))
 const CollectorOnly = lazy(() => import('./pages/CollectorOnly'))
+const SharedAlbum = lazy(() => import('./pages/SharedAlbum'))
 
 function App() {
     const selectedCdn = useSelectedCdn();
@@ -44,6 +45,11 @@ function App() {
                 <Route path="tags" element={<Tags />} />
                 <Route path="artists" element={<Artists />} />
                 <Route path="playground" element={<CollectorOnly />} />
+                <Route path="cards/*" element={<CollectorOnly feature="cards" />} />
+                <Route path="collectors/:id" element={<CollectorOnly feature="cards" />} />
+                <Route path="for-you" element={<CollectorOnly feature="for-you" />} />
+                <Route path="image-search" element={<CollectorOnly feature="image-search" />} />
+                <Route path="shared/:token" element={<SharedAlbum />} />
                 <Route path="login" element={<Login />} />
                 <Route path="upload" element={<Upload />} />
                 <Route path="review" element={<Review />} />
